@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme-icon.png" width="140" alt="AI Career Coach icon: an office worker riding a rocket">
+  <img src="assets/hero.png" width="100%" alt="An office worker riding a rocket toward a flag, past four waypoints: search, a checked document, a paper plane and a conversation">
 </p>
 
 # AI Career Coach
