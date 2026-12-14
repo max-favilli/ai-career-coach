@@ -36,7 +36,7 @@ Codex support, contributed by Mazen Alsenih (#1). The same twelve skills and the
 
 - `.claude/settings.json`, which pre-approved `npx md-to-pdf` and `npx marked` for anyone working inside a clone of this repository. Permissions are now left to the host and to your own settings.
 
-## [1.1.0] - 2026-12-13
+## [1.1.0] - 2026-12-14
 
 This release moves the start of the workflow one step earlier (the plugin can now find postings for you) and its end two steps later (it tracks every application and prepares you for the interview). It still never applies to a job and never contacts anyone.
 
@@ -53,6 +53,10 @@ This release moves the start of the workflow one step earlier (the plugin can no
 - `/pipeline`: shows and maintains `pipeline.md`. Understands "X applied", "pass X", "X is closed", "X rejected me", "X invited me", "update X" and "what follow-ups are due". "What's my status" adds a workspace overview (the `/status` item of the roadmap).
 - `/prep`: interview preparation written for speaking. One theme, the company's own vocabulary, answers under about 40 seconds in speech layout, the difficult questions, a compensation protocol and a location protocol, questions to ask, a never-say list. After the call it records what was said in a `## CALL HELD` section and updates the pipeline, the analysis and the encyclopedia.
 - `/rehearse`: a mock interview from the prep document. One question at a time, feedback on theme, length (word count and seconds), filler words, unsupported claims and wording, then the follow-up probe. Three difficulty levels, a compression drill and a scorecard saved to the prep file.
+
+**A plugin icon**
+
+- `.claude-plugin/icon.png`, shown in plugin listings.
 
 **The pipeline file**
 
