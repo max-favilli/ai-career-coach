@@ -76,12 +76,24 @@ def _audit(event, args):
 sys.addaudithook(_audit)
 
 
+_CWD = {}
+
+
 def setUpModule():
+    # Run from an empty temporary directory. On Linux and macOS shutil.rmtree and tempfile clean up
+    # with names relative to a directory handle ("hunt", "2026-12-14.md"); the audit hook can only
+    # resolve such a name against the current directory, and from the repository root it would
+    # mistake a temporary file for a workspace file.
+    _CWD["old"] = os.getcwd()
+    _CWD["tmp"] = tempfile.mkdtemp(prefix="hunt-tests-cwd-")
+    os.chdir(_CWD["tmp"])
     _AUDIT["on"] = True
 
 
 def tearDownModule():
     _AUDIT["on"] = False
+    os.chdir(_CWD["old"])
+    shutil.rmtree(_CWD["tmp"], ignore_errors=True)
     jh.set_workspace(SCRAPER, REPO)
     if os.environ.get("HUNT_TEST_AUDIT"):
         print("\nhermetic audit · touched inside the workspace:", sorted(_AUDIT["touched"]) or "nothing",
