@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/readme-icon.png" width="140" alt="AI Career Coach icon: an office worker riding a rocket">
+</p>
+
 # AI Career Coach
 
 A plugin for Claude Code and Codex that turns your AI assistant into your long-term career positioning partner — not a one-shot CV writer.
