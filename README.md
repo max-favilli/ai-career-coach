@@ -2,6 +2,8 @@
 
 A Claude Code plugin that turns Claude into your long-term career positioning partner — not a one-shot CV writer.
 
+> **What's new in 1.1** (December 2026): the plugin now works before and after the CV. `/hunt` finds postings for you every day and screens them against your profile. `/brief` and `/pipeline` keep one queue of decisions and a record of what every company received. `/prep` and `/rehearse` get you ready for the interview. It still never applies for you and never contacts anyone. See the [command reference](COMMANDS.md) and the [changelog](CHANGELOG.md).
+
 ## What it does
 
 Most people paste a job description into AI and get a generic CV back. This plugin does something different: it builds a deep, persistent understanding of your career that **grows with every interaction**.
@@ -15,7 +17,9 @@ The plugin also tells you when to **pass** — your time is more valuable than a
 1. **Analyze a job posting before applying** — Paste a JD, get an honest score across customizable dimensions (defaults: hard skills, domain, leadership, culture, career trajectory), and a clear recommendation: apply or pass. Stop wasting time on poor-fit roles.
 2. **Surface hidden experience through gap interviews** — The interactive interview digs into your past and surfaces relevant experience you forgot to mention. "Oh right, I did pre-sales at that job too." Every discovery gets saved to your encyclopedia.
 3. **Generate persona-targeted CVs** — The same career gets framed as "builder/CTO" for a startup, "SAP transformation leader" for enterprise, or "cloud modernization architect" for consulting — each truthful, each perfectly targeted to what the hiring manager is looking for.
-4. **Track your entire job search** — Every JD analyzed is logged with date, company, recommendation, and application status. See your full pipeline at a glance.
+4. **Find jobs automatically** — A daily hunt watches the career sites of companies you choose (and, if you opt in, LinkedIn), drops what fails your rules, lets Claude screen the rest against your profile, and hands you a short morning briefing. It never applies for you.
+5. **Track your entire job search** — One pipeline file: the queue of jobs awaiting your decision, every application with exactly what that company received, and everything that closed. Nothing falls through the cracks.
+6. **Prepare and rehearse interviews** — A preparation document written for *speaking* (one theme, the company's own words, answers under 40 seconds), a record of what was said on every call, and a mock interview that measures your answers.
 
 ## Getting Started
 
@@ -36,6 +40,19 @@ claude plugin marketplace add max-favilli/ai-career-coach
 
 # Install the plugin
 claude plugin install ai-career-coach
+```
+
+On Claude Code 2.1.275 or later, one step inside Claude Code does the same:
+
+```
+/plugin install ai-career-coach --marketplace max-favilli/ai-career-coach
+```
+
+To upgrade an existing installation:
+
+```bash
+claude plugin marketplace update ai-career-coach-marketplace
+claude plugin update ai-career-coach
 ```
 
 ### Set up your workspace
@@ -67,13 +84,32 @@ claude
 
 4. **Generate a cover letter** — run `/cover-letter` for a short, compelling letter in your voice
 
+5. **Let it find jobs for you** — run `/hunt` once to set up the daily search (see [Find jobs automatically](#find-jobs-automatically)), then `/brief` each morning
+
+6. **Keep track** — tell it "X applied" or "pass X"; `/pipeline` shows what is still open and which finished CVs have not been sent
+
+7. **Get ready for the call** — `/prep` when you are invited, `/rehearse` the day before, and paste your notes or transcript into `/prep` afterwards
+
 ### For developers (from source)
 
 ```bash
 git clone https://github.com/max-favilli/ai-career-coach.git
 cd ai-career-coach
-# Skills in .claude/skills/ are loaded automatically when you open Claude Code in this folder
 ```
+
+Claude Code loads project commands from `.claude/skills/`. That folder is not in the repository (it is in `.gitignore`), so a fresh clone has none. Copy the skills there, and repeat the copy after you edit one:
+
+```bash
+# bash
+mkdir -p .claude/skills && cp -r skills/. .claude/skills/
+```
+
+```powershell
+# PowerShell
+New-Item -ItemType Directory -Force .claude\skills | Out-Null; Copy-Item -Recurse -Force skills\* .claude\skills\
+```
+
+Then open Claude Code in this folder. The tests of the hunt script run with `python -X utf8 -m unittest discover -s scraper/tests`.
 
 ## Commands
 
@@ -81,10 +117,20 @@ cd ai-career-coach
 |---------|-------------|
 | `/setup` | One-time onboarding. Creates your workspace, builds your career encyclopedia through an interactive interview. |
 | `/dimensions` | Define the scoring criteria used to evaluate job descriptions against your profile. |
-| `/jd` | Analyze a job description. Scores it on your dimensions, gives an honest recommendation, conducts a gap interview. |
+| `/jd` | Analyze a job description. Scores it on your dimensions, gives an honest recommendation, conducts a gap interview. Can analyze several postings at once (batch mode). |
 | `/cv` | Craft a tailored CV for a role you've analyzed with `/jd`. Generates markdown, styled HTML, and PDF. |
 | `/cover-letter` | Generate a tailored cover letter for a role you've analyzed with `/jd`. Short, compelling, in your voice. |
 | `/add-to-encyclopedia` | Add new career content — paste a CV, LinkedIn export, or career notes and it gets integrated. |
+| `/screen` | Quick pre-filter for a batch of job-posting links you found yourself: scrape, check for repeats, rank, queue the survivors. |
+| `/hunt` | Set up, run and tune the automated daily job hunt. An interview defines your searches, filters, sources, screening model and cost cap. |
+| `/brief` | The morning briefing: reads the hunt's digest, checks for repeats, triages the Inbox and shows your decision queue as one table. |
+| `/pipeline` | Show and update `pipeline.md`: what is awaiting a decision, what was sent to whom, what closed. Understands "X applied", "pass X", "X is closed". |
+| `/prep` | Prepare for an interview or screening call, written for speaking. Afterwards, records what was said on the call. |
+| `/rehearse` | Mock interview from your prep document: one question at a time, feedback on length, theme, wording and honesty, then the follow-up probe. |
+
+Full reference with examples: [COMMANDS.md](COMMANDS.md)
+
+What changed in each release: [CHANGELOG.md](CHANGELOG.md)
 
 ## How it works
 
@@ -106,14 +152,14 @@ Scoring dimensions define what matters to YOU in a job. The defaults are:
 | **Culture & Values** | Company culture signals vs. what energizes you |
 | **Career Trajectory** | Whether this role moves you toward your stated career goals |
 
-You can customize weights, add dimensions, or remove ones that don't matter to you.
+You can customize weights, add dimensions, or remove ones that don't matter to you. `/dimensions` also proposes additions drawn from what your encyclopedia records (a salary minimum, a location limit), for you to accept or reject. Weights are equal unless you change them.
 
 ### JD analysis
 
 When you run `/jd`, the plugin:
 - Parses the job description into structured sections
 - Identifies the "persona" the company is looking for
-- Scores the match on each of your dimensions (presented as a table)
+- Scores the match on each of your dimensions (presented as a table), with one overall score: the weighted mean of the dimension scores
 - Gives an honest recommendation: **Strong match** / **Worth applying** / **Stretch** / **Pass**
 - Conducts a gap interview — one question at a time with pre-baked answer options — to surface hidden experience and identify deal-breakers
 - **Updates your encyclopedia** with anything new discovered during the interview (skills, experience, preferences you hadn't captured yet)
@@ -131,6 +177,50 @@ The `/cv` command doesn't just reshuffle bullet points. It selects the right **f
 
 It tailors the headline, summary, bullet selection, and emphasis to match. Output: markdown, print-ready styled HTML, and PDF.
 
+### Find jobs automatically
+
+`/hunt` sets up a small Python script (`scraper/job_hunter.py`) that your operating system's scheduler runs once a day:
+
+1. **Discover** — it lists the open jobs on the career sites of companies you choose (Greenhouse, Lever, Ashby and Workable boards, through the vendors' public job-board APIs) and, if you opt in, searches LinkedIn's public job pages for your target titles.
+2. **Filter** — it removes everything already seen, then applies your rules without any AI cost: title level and field, posting language, required languages, location rules, stated salary under your floor.
+3. **Screen** — the survivors are read by Claude against a one-page digest of your encyclopedia and your own screening criteria: *strong*, *worth a look* or *skip*, with one line of reasoning each.
+4. **Queue** — strong and worth-a-look postings land in the Inbox of `pipeline.md`. `/brief` triages them each morning; you decide: `/jd`, `/cv`, apply, or pass.
+
+Everything personal — your searches, floors, languages and rules of judgement — lives in files in your own workspace that `/hunt` writes by interviewing you. The script itself contains no one's preferences. When it gets something wrong, tell `/hunt` ("that should have been a skip") and the rule is written back to your criteria, so the next run is better.
+
+**It never applies to a job and never contacts anyone.**
+
+> **LinkedIn is opt-in, and you should know why.** The LinkedIn source reads public job pages without logging in, with long delays between requests. Automated access is nevertheless against LinkedIn's User Agreement. It is switched off by default; if you switch it on in `/hunt`, that is your decision, for personal low-volume use, at your own risk. The career-site sources use APIs the vendors publish for exactly this purpose.
+>
+> The same holds for single links: when you paste a LinkedIn job link into `/jd` or `/screen`, the command tells you it is about to read that public page, logged out, and that you can paste the text instead. Nothing in the plugin logs in to LinkedIn or sends cookies.
+
+> **Cost.** The rule filters are free. The screening step runs on your own Claude account each time the hunt runs. As a guide, screening 20 to 60 postings in a run has cost about 1.50 to 3 US dollars with a large model, and a fraction of that with a small one. `/hunt` asks you whether to screen at all, which model to use and how many postings a single run may screen (40 unless you say otherwise). With screening off you get a free digest.
+
+Postings close fast, often within days. `python -X utf8 scraper/job_hunter.py --check-open` checks whether the postings in your queue are still open (LinkedIn links only if you switched the LinkedIn source on), and `/brief` puts finished-but-unsent CVs at the top of the list.
+
+### The pipeline
+
+`pipeline.md` is one file with three tables:
+
+- **Queue** — every job awaiting your decision, always in the same columns: `Company | Role · Location | Score | Why | Repeat/new | Recommendation | JD | Tailored CV`, ordered by score. The score appears when `/jd` has run, the CV file name when `/cv` has run.
+- **Live** — every application you sent, with the date, the channel and exactly what that company received: which CV file, which form answers, which figure.
+- **Closed** — everything passed, rejected or closed, with the reason.
+
+Before anything is analysed, the plugin checks for repeats: job boards repost the same role under a new id, and applying twice by accident helps nobody.
+
+### Interview preparation
+
+`/prep` writes the preparation document for a specific call with a specific person. It is built on one idea: an interview is a conversation, and an answer longer than about 40 seconds turns it into a speech that nobody follows. So every prepared answer has:
+
+- **ONE THEME** — the single sentence you want the interviewer to repeat to a colleague afterwards;
+- **a translation pass** — your experience in the company's own vocabulary, not yours;
+- **speech layout** — one sentence per line, pauses marked, the stressed word in bold, a warning at 16 words;
+- **honest answers to the hard questions** — concede what is true in one line, then stop.
+
+It also prepares the two conversations that cost people money and offers: compensation (structure first, ask the band, never undercut a band you were told) and location (ask before you answer). After the call, paste your notes or transcript and `/prep` records what was said, what you committed to, and what to correct next time.
+
+`/rehearse` then plays the interviewer: one question at a time, feedback on length in seconds, filler words, unsupported claims and whether the theme landed, followed by the probe a real interviewer would ask.
+
 ## Workspace structure
 
 After `/setup`, your workspace looks like this:
@@ -140,15 +230,26 @@ my-job-search/
 ├── CLAUDE.md                    # Behavioral instructions (created by /setup)
 ├── dimensions.md                # Your scoring criteria
 ├── jd-log.md                    # Running log of all analyzed JDs
+├── pipeline.md                  # Queue, live applications, closed roles
+├── screening-criteria.md        # Your personal pre-filter (used by /screen and the hunt)
 ├── encyclopedia/
 │   └── career-encyclopedia.md   # Your career source of truth
 ├── jd-analysis/
 │   └── {company}-{role}.md      # One file per analyzed JD
-└── tailored-cvs/
-    ├── {Name}-cv-{company}.md
-    ├── {Name}-cv-{company}-styled.html
-    └── {Name}-cv-{company}.pdf
+├── tailored-cvs/
+│   ├── {Name}-cv-{company}-{role-short}.md
+│   ├── {Name}-cv-{company}-{role-short}-styled.html
+│   └── {Name}-cv-{company}-{role-short}.pdf
+├── interviews/
+│   └── {company}-{stage}-prep-{date}.md   # Prep, call record, rehearsal notes
+└── scraper/                     # Only if you use /hunt or /screen
+    ├── job_hunter.py            # The daily hunt (generic; your rules live in the config)
+    ├── hunt-config.json         # Your searches, filters, sources, cost cap (written by /hunt)
+    ├── digest/{date}.md         # What each run found
+    └── hunt/                    # Saved postings, run log, your profile digest
 ```
+
+Everything in this folder is yours and stays on your machine. If you keep the folder in git, `/setup` appends every personal path to `.gitignore` and tells you which lines it added: `CLAUDE.md`, `dimensions.md`, `jd-log.md`, `pipeline.md`, `screening-criteria.md`, `encyclopedia/`, `jd-analysis/`, `tailored-cvs/`, `interviews/` and the hunt's files under `scraper/`. `/hunt` checks its own files again when you set it up. A workspace created with an earlier version is not covered until you run `/setup` again or add the lines yourself, and ignoring a file does not remove it from a repository it was already committed to.
 
 ## Why it gets better over time
 
@@ -167,12 +268,14 @@ The encyclopedia is the compounding asset. Every conversation makes it richer.
 - **Never fabricate.** Strategic representation is OK. Lying is not.
 - **Your voice, not corporate boilerplate.** The CV should sound like you, not a template.
 - **One question at a time.** All interactions use interactive questions with pre-baked options. No walls of text.
+- **You apply, you write, you decide.** The plugin finds, analyses, drafts and prepares. It never submits an application and never contacts anyone.
 
 ## Requirements
 
 - [Claude Code](https://claude.ai/code) CLI
 - Node.js (optional, for automated PDF generation via `npx md-to-pdf`)
 - A browser (fallback for PDF generation — the styled HTML prints cleanly)
+- Python 3.9+ with `pip install requests beautifulsoup4` (only for `/hunt`, `/screen` and LinkedIn links in `/jd`)
 
 ## Author
 

@@ -6,13 +6,17 @@ list of LinkedIn job-posting URLs.
 
 It uses LinkedIn's public guest endpoint:
     https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/<jobId>
-which serves the job card without a login for most public postings.
+which serves the job card without a login for most public postings. The script never logs
+in and sends no cookies: a posting the guest endpoint does not serve has to be pasted by hand.
+
+Automated access is against LinkedIn's User Agreement, even for public pages. Use it for a
+handful of links you chose yourself, keep the delay, and paste the text instead when in doubt.
 
 Usage
 -----
     pip install requests beautifulsoup4
-    python linkedin_jd_scraper.py urls.txt -o out
-    python linkedin_jd_scraper.py --url https://www.linkedin.com/jobs/view/4012345678/
+    python -X utf8 linkedin_jd_scraper.py urls.txt -o out
+    python -X utf8 linkedin_jd_scraper.py --url https://www.linkedin.com/jobs/view/4012345678/
 
 Input file: one URL per line. Blank lines and lines starting with # are ignored.
 
@@ -116,12 +120,10 @@ def html_to_text(node):
     return text.strip()
 
 
-def fetch(job_id, session, cookie=None, retries=4):
-    """GET the guest job card, backing off on 429/5xx."""
+def fetch(job_id, session, retries=4):
+    """GET the guest job card (logged out, no cookies), backing off on 429/5xx."""
     url = GUEST_ENDPOINT.format(job_id=job_id)
     headers = dict(HEADERS)
-    if cookie:
-        headers["Cookie"] = cookie
 
     wait = 8.0
     last = None
@@ -248,14 +250,13 @@ def read_urls(path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Scrape LinkedIn job descriptions.")
+    ap = argparse.ArgumentParser(
+        description="Read public LinkedIn job postings, logged out. Automated access is against "
+                    "LinkedIn's User Agreement even for public pages: personal, low-volume use only.")
     ap.add_argument("input", nargs="?", help="text file with one job URL per line")
     ap.add_argument("--url", action="append", default=[], help="a single URL (repeatable)")
     ap.add_argument("-o", "--out", default="out", help="output directory (default: out)")
     ap.add_argument("--delay", type=float, default=4.0, help="base seconds between requests")
-    ap.add_argument("--cookie", default=os.environ.get("LI_COOKIE", ""),
-                    help="raw Cookie header, e.g. 'li_at=...' — only needed for postings "
-                         "that the guest endpoint won't serve")
     args = ap.parse_args()
 
     urls = list(args.url)
@@ -290,10 +291,10 @@ def main():
             failures += 1
         else:
             try:
-                rec.update(parse_job(fetch(job_id, session, args.cookie or None)))
+                rec.update(parse_job(fetch(job_id, session)))
                 rec["url"], rec["job_id"] = url, job_id
                 if not rec["description"]:
-                    rec["error"] = "no description found (login-gated or closed posting?)"
+                    rec["error"] = "no description found (closed, or only visible when logged in: paste the text)"
                     failures += 1
                 else:
                     fname = os.path.join(jobs_dir, f"{job_id}.md")

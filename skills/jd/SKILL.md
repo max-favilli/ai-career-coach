@@ -9,28 +9,45 @@ Analyze a job description against the user's career encyclopedia. Parse, score, 
 
 ## Instructions
 
-The user has provided a job description (in the conversation, as $ARGUMENTS, or will paste it) — either as text or as a link to the job posting. Analyze it against their career.
+The user has provided a job description (in the conversation, as $ARGUMENTS, or will paste it) — either as text, as a link to the job posting, or as the id or company name of a posting the hunt already saved. Analyze it against their career.
+
+If the user names **several** postings at once, use **Batch mode** (at the end of this file).
 
 ### Step 0: Acquire the JD text
 
+**If the posting was already saved by the hunt or by `/screen`** — the user gives a job id, a company name from the queue in `pipeline.md`, or a URL whose id you find under `scraper/hunt/*/<job_id>.md` or `scraper/out/jobs/<job_id>.md` — read that file and use it as the JD text. Do not scrape it again: the saved copy is what was screened, and every extra request costs rate limit. Record the source file and the posting URL in the analysis.
+
 If the input is a **LinkedIn job URL** (contains `linkedin.com/jobs/view/` or `currentJobId=`) instead of pasted text:
 
-1. Run the bundled scraper from the workspace root:
+1. **Say what is about to happen, in two or three lines, before the request** (no question needed unless the user reacts):
+   - "You pasted this link, so I will read it. The page is public and I read it logged out: no login, no cookies."
+   - "Automated access is still against LinkedIn's User Agreement, even for public pages."
+   - "If you prefer, paste the text of the posting instead and I will not fetch anything."
+2. Run the bundled scraper from the workspace root:
    ```
-   python scraper/linkedin_jd_scraper.py --url "<url>" -o scraper/out
+   python -X utf8 scraper/linkedin_jd_scraper.py --url "<url>" -o scraper/out
    ```
    (Requires `pip install requests beautifulsoup4`. If the script isn't at that path, locate it with Glob.)
-2. Read the scraped posting from `scraper/out/jobs/<job_id>.md` and use it as the JD text for all following steps. Record the source URL in the analysis.
-3. **If the scrape fails or returns no description** (login-gated, closed, or rate-limited posting), say so explicitly and ask the user to paste the JD text. **Never analyze a posting from the URL slug or from memory.**
+3. Read the scraped posting from `scraper/out/jobs/<job_id>.md` and use it as the JD text for all following steps. Record the source URL in the analysis.
+4. **If the scrape fails or returns no description** (closed, rate-limited, or visible only when logged in: the scraper never logs in), say so explicitly and ask the user to paste the JD text. **Never analyze a posting from the URL slug or from memory.**
 
 For a non-LinkedIn URL, try fetching the page; if the description can't be extracted cleanly, ask for a paste.
 
 If the input is already pasted JD text, skip this step.
 
+### Step 0b: Repeat check — this gates the save
+
+Job boards repost the same role under a new id, recruiters re-advertise a client's role, and identical text reappears weeks later. **Before analysing, and again before saving**, search the company name and the job id in `jd-log.md`, `pipeline.md`, the file names and headers of `jd-analysis/`, and `scraper/screening-log.md`:
+
+- **Same seat already analysed** → do not write a second analysis. Open the existing file, tell the user the earlier verdict and date, and append a dated section only if something changed (reopened, new location, new compensation, a different route to apply).
+- **Same seat already applied to, passed or closed** → say so first. Do not let the user apply twice by accident.
+- **Same company, different seat** → proceed, and name the earlier seat and its outcome in the analysis: it is context for the application and for any interview.
+- **Nothing on record** → proceed.
+
 ### Step 1: Load context
 
 1. Read `encyclopedia/career-encyclopedia.md`. If it's missing or empty, tell the user to run `/setup` first and stop.
-2. Read `dimensions.md`. If it's missing, use these defaults and tell the user "Using default dimensions. Run /dimensions to customize.":
+2. Read `dimensions.md`: the dimensions, their weights and the scoring anchors. If it's missing, use these defaults with equal weights and tell the user "Using default dimensions. Run /dimensions to customize.":
    - Hard Skills Match
    - Domain Match
    - Leadership Match
@@ -77,7 +94,7 @@ Do not decide fit from the title, the industry, or the role's "shape" (consultin
    |---|---|---|---|---|
 
    Verdicts: **Strong** (direct, proven evidence) · **Adjacent** (related experience, honest framing needed) · **Miss** (no evidence — never claim it) · **Unknown** (the encyclopedia is silent or ambiguous).
-3. **Grill the user interactively on every Adjacent and Unknown item, one at a time**, using AskUserQuestion with 2–4 pre-baked options that describe plausible truthful answers (e.g. "Yes, strongly — with evidence", "Partly — my team did this under my leadership, not me personally", "No"). Ask one qualification per question. Do not batch. Update the table with the answers.
+3. **Grill the user interactively on every Adjacent and Unknown item, one at a time** (in Batch mode this is deferred, see the end of this file), using AskUserQuestion with 2–4 pre-baked options that describe plausible truthful answers (e.g. "Yes, strongly — with evidence", "Partly — my team did this under my leadership, not me personally", "No"). Ask one qualification per question. Do not batch. Update the table with the answers.
 4. **Distinguish "led" from "did".** When the user's answer is "my people did this under my leadership", record it as *led, not performed* — claimable as leadership, never as hands-on skill.
 5. Only then proceed to scoring. The dimension scores must be consistent with the table: a required *Miss* caps Hard Skills; a list that is mostly *Strong* cannot produce a "poor fit" on hard skills regardless of the role's shape.
 6. Save the completed table in the analysis file (Step 7) and record any new facts the grilling surfaced in the encyclopedia (Step 6b).
@@ -85,9 +102,9 @@ Do not decide fit from the title, the industry, or the role's "shape" (consultin
 
 ### Step 4: Score match
 
-Score the match on each dimension from `dimensions.md` (each X/10).
+Score the match on each dimension from `dimensions.md` (each X/10), however many it defines.
 
-**Scoring calibration:** Default to 5 when information is ambiguous or missing. Only score higher with clear evidence. A company that doesn't disclose salary is a 5, not a 9. A JD that doesn't mention team size is a 5 on leadership match.
+**Scoring calibration** (if `dimensions.md` carries its own "Scoring anchors" block, that block wins): Default to 5 when information is ambiguous or missing. Only score higher with clear evidence. A company that doesn't disclose salary is a 5, not a 9. A JD that doesn't mention team size is a 5 on leadership match.
 - **9-10:** Exceptional match — direct, proven, deep experience
 - **7-8:** Strong match — significant overlap, minor gaps
 - **5-6:** Neutral or partial — some match, some unknowns
@@ -105,6 +122,10 @@ Example format (use exactly this structure):
 | Leadership Match | 7/10 | Right scope — mentor leads, own recruitment. |
 | Culture & Values Match | 8/10 | Builder arena, fast-growing, agile. |
 | Career Trajectory Fit | 7/10 | eCommerce + integration + AI — right direction. |
+
+**Overall: 7.0/10** (equal weights)
+
+**The overall score** is the weighted mean of the dimension scores: sum of (score × weight) divided by the sum of the weights, rounded to one decimal. The weights are the numbers in the Weights table of `dimensions.md`. If the file has no weights, or is missing, every dimension weighs the same and the overall score is the plain average. An older file that says High / Medium / Low reads as 3 / 2 / 1. Always show the overall score on its own line directly under the table, and say in brackets whether the weights were equal or which dimensions weigh more. This one number is what goes into the `Score` cell of the pipeline and into batch summaries. It ranks roles; it never overrides the recommendation: a hard blocker is a Pass whatever the mean says.
 
 ### Step 5: Give honest recommendation
 
@@ -144,7 +165,7 @@ Mark any unverified additions with `[UNVERIFIED]`.
 
 Save to `jd-analysis/{company}-{role-short}.md` using kebab-case naming. Include:
 - Header with company, location, date, recommendation
-- Scores with notes
+- Scores with notes, and the overall score
 - Key strengths and concerns
 - Gap interview answers
 - CV frame suggestion (if proceeding)
@@ -162,8 +183,39 @@ Append a row to `jd-log.md`. If the file doesn't exist, create it with this head
 
 Append one row with the date, company, role title, recommendation, "—" for Applied (user updates manually), and a brief note.
 
+### Step 8b: Update the pipeline
+
+If `pipeline.md` exists (see the `/pipeline` skill), update the role's row in the **Queue** table, or add one if the posting did not come from the hunt:
+
+- `Score`: the overall score from Step 4, one decimal (add "prov." while open questions could still move it)
+- `Why`: the decisive reason in one or two short sentences, with stated compensation
+- `Repeat/new`: the result of Step 0b
+- `Recommendation`: the next action, in the vocabulary every command shares (`/jd`, `triage: /jd or pass`, `/cv`, `Apply`, `Apply and ask <what>`, `Hold: <for what>`, `Pass: <why>`, optionally followed by a short note). After an analysis that is `/cv`, `Apply and ask <what>`, `Hold: <for what>` or `Pass: <why>`.
+
+Keep the Queue ordered by score, unscored rows last. A Pass the user has confirmed moves to the **Closed** table instead. Write through a temp file and move it into place.
+
 ### Step 9: Next steps
 
-Do NOT write a CV. Tell the user: "Run `/cv` when you're ready to tailor a CV for this role."
+Do NOT write a CV. Tell the user: "Run `/cv` when you're ready to tailor a CV for this role." Add one line when the posting is already several days old or shows many applicants: postings close fast, and an analysed role that waits a week for its CV is often gone.
 
 If it was a Pass, just save and move on — no need to suggest /cv.
+
+---
+
+## Batch mode — several postings at once
+
+Use it when the user names more than one posting ("/jd A, B, C" or "run /jd on today's strong ones"). The analyses run in parallel; the questions for the user are collected and asked afterwards, so a batch does not turn into thirty interruptions.
+
+1. **Repeat check first, for the whole list** (Step 0b). Remove postings already analysed from the batch and tell the user which, with the earlier verdict; do not re-run them unless the user confirms.
+2. **Analyse in parallel.** Launch one subagent per posting, or per group of two or three (a group shares one read of the encyclopedia). Each subagent gets: the posting's saved file, the instruction to follow Steps 1–5 and 7 of this skill, and these batch rules:
+   - **The gap interview is deferred.** The subagent never asks the user anything. It resolves every Adjacent and Unknown item from what the encyclopedia already records.
+   - Where the encyclopedia is genuinely silent **and** the answer could change the verdict, it records the item under `## Open questions (gap interview deferred)` in the analysis file: **at most three per posting**, each with 2–4 pre-baked answer options.
+   - It marks the score **provisional** when an open question could move the overall score by half a point or more, and says which way.
+   - It writes only its own file in `jd-analysis/`. It does **not** touch `jd-log.md`, `pipeline.md` or the encyclopedia: parallel writers would overwrite each other.
+   - It returns a fixed summary: company, role, location, id, file, the score on each dimension and the overall score, verdict, recommendation with a one-sentence reason, the table count (Strong / Adjacent / Miss / Unknown, required Misses named), compensation and terms, repeat-check result, open questions, the claims never to make for this seat, and a one-line CV frame.
+   If subagents are not available, analyse the postings one after another under the same rules.
+3. **Write the shared records once**, yourself, when all have returned: one row per posting in `jd-log.md`, the Queue rows in `pipeline.md` (Step 8b), in score order.
+4. **Present one table**, ordered by score, in the pipeline's column order: `Company | Role · Location | Score | Why | Repeat/new | Recommendation | JD | Tailored CV`. Mark provisional scores. Then one line per posting whose verdict turns on an open question, naming the question.
+5. **Then ask the deferred questions**, ONE at a time with AskUserQuestion, starting with the questions that decide whether a role is pursued at all. For the roles the user chooses to pursue, ask the rest before `/cv`. After each answer update that analysis file, the score if it moved, the Queue row, and the encyclopedia (Step 6b). Do not ask about roles the user has already passed on.
+
+A batch is a way to save the user's time, not a lower standard: every analysis still has its full qualification table, and no CV is written for a role whose deciding question is still open.

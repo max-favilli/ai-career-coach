@@ -13,13 +13,21 @@ Turn a list of LinkedIn job-posting URLs into scraped JD text and a ranked scree
 
 Gather the LinkedIn URLs from the conversation ($ARGUMENTS or pasted). De-duplicate. For a **single URL**, run the scraper with `--url` directly. For **multiple URLs**, write them to a file **in the session scratchpad or temp directory — never inside a cloud-synced project folder** (OneDrive/iCloud sync locks cause `PermissionError`), then pass that file path to the scraper.
 
-### Step 2: Scrape
+### Step 2: Tell the user what is about to happen, then scrape
 
-From the workspace root:
+Before the first request, say this in two or three lines (once per batch, no question needed unless the user reacts):
+
+- "You pasted these links, so I will read them. The pages are public and I read them logged out: no login, no cookies."
+- "Automated access is still against LinkedIn's User Agreement, even for public pages. This is for a handful of links you chose yourself."
+- "If you prefer, paste the text of a posting instead and I will not fetch anything."
+
+If the user prefers to paste, take the pasted text through `/jd` (one posting) or screen it from the paste, and skip the scraper.
+
+Then, from the workspace root:
 
 ```
-python scraper/linkedin_jd_scraper.py <urls-file> -o scraper/out
-python scraper/linkedin_jd_scraper.py --url "<single-url>" -o scraper/out
+python -X utf8 scraper/linkedin_jd_scraper.py <urls-file> -o scraper/out
+python -X utf8 scraper/linkedin_jd_scraper.py --url "<single-url>" -o scraper/out
 ```
 
 (Requires `pip install requests beautifulsoup4`. If the script isn't at that path, locate it with Glob.)
@@ -32,7 +40,7 @@ Output: `scraper/out/jobs.csv` (one row per posting) and `scraper/out/jobs/<job_
 
 Rows that failed carry a reason in the CSV `error` column. **Always report which URLs did not come through and why** — never silently fill a gap with a plausible guess. Common cases:
 
-- `no description found` — closed or login-gated posting; the user may need to paste it manually
+- `no description found` — closed, or visible only when logged in; the scraper never logs in, so the user pastes the text
 - `HTTP 429` after retries — rate-limited; wait, then re-run only the failed URLs with a higher `--delay`
 - `could not parse job id from URL` — not a job-posting link; flag it
 - Empty `title`/`company` on every row — LinkedIn changed their CSS; the selector lists in `parse_job()` need updating
@@ -46,12 +54,12 @@ Rows that failed carry a reason in the CSV `error` column. **Always report which
    - Compensation floor, if recorded
    - Hard disqualifiers: required skills the encyclopedia records as absent, languages the user doesn't speak, geographies that don't work
    - The user's strongest, most differentiated credentials — the things a match should light up
-   Then **offer to save the derived criteria to `screening-criteria.md`** so future screens are faster and the user can edit the file directly. If the workspace is a git repository with a public remote, add the file to `.gitignore` — it contains personal data.
+   Then **offer to save the derived criteria to `screening-criteria.md`** so future screens are faster and the user can edit the file directly.
 3. If the encyclopedia is missing too, tell the user to run `/setup` first and stop.
 
 ### Step 5: Check for repeats
 
-Before screening, grep `scraper/screening-log.md` and `jd-log.md` for each company/posting. A posting already screened or analyzed — including the same role reposted under a new job ID — gets flagged as a repeat with a pointer to the prior verdict, not re-screened from scratch. Suggest the user unsave repeats from LinkedIn.
+Before screening, search each company name and job id in the same four places `/jd` and `/brief` use: `scraper/screening-log.md`, `jd-log.md`, `pipeline.md` (all three tables: Queue with its Inbox, Live, Closed) and the file names and headers of `jd-analysis/`. A posting already screened, analysed, applied to, passed or closed — including the same role reposted under a new job ID — gets flagged as a repeat with a pointer to the prior record, not re-screened from scratch. A role the user already applied to is flagged "do not apply twice". Suggest the user unsave repeats from LinkedIn.
 
 ### Step 6: Screen and rank
 
@@ -70,8 +78,12 @@ For skips, one line each. Don't pad. Stated requirements are usually wish-lists 
 
 Append the batch to `scraper/screening-log.md`, following the existing format (create the file with a short header if missing): date, source, the ranked table or per-posting verdicts with reasons.
 
+**Keep it out of git.** If the workspace is a git repository, make sure `screening-criteria.md`, `scraper/out/` and `scraper/screening-log.md` are in `.gitignore`: they hold personal data. `/setup` adds them, so this only matters in a workspace set up earlier. Append the missing lines, never remove one, and say so if you added any.
+
+**Queue the survivors.** If `pipeline.md` exists (see the `/pipeline` skill), append one row per **strong** and **worth a look** posting to its `### Inbox from the hunt` table, in the pipeline's column order (`Company | Role · Location | Score | Why | Repeat/new | Recommendation | JD | Tailored CV`): Score and Tailored CV blank, Why = your one-line reason, Repeat/new = the result of Step 5, Recommendation = `/jd` for a strong posting and `triage: /jd or pass` for one worth a look (the same words the hunt script writes; the full vocabulary is in the `/pipeline` skill), JD = the posting link with the job id as link text. Skip ids already anywhere in the file. Postings found by hand and postings found by the automated hunt then share one queue. Skips never enter it.
+
 **If the batch produced a reusable lesson** — a new disqualifier pattern, a recurring wall, a sourcing signal worth reusing — record it in `screening-criteria.md` too. This is how screening gets sharper over time, the same way `/jd` enriches the encyclopedia.
 
 ### Step 8: Hand off
 
-Recommend which postings (if any) should go to `/jd` for full analysis. Remind the user this was a pre-filter: scores here are estimates, and `/jd` verdicts have overturned screening verdicts in both directions before.
+Recommend which postings (if any) should go to `/jd` for full analysis (several at once: `/jd` batch mode). To have postings found and screened automatically every day, see `/hunt`. Remind the user this was a pre-filter: scores here are estimates, and `/jd` verdicts have overturned screening verdicts in both directions before.
