@@ -1,23 +1,29 @@
-# User workspace files (created by /setup, not part of the plugin)
+# AI Career Coach. This repository is the plugin itself. The entries below keep a workspace's
+# personal files out of git when the plugin is used inside a clone of it: they are the files the
+# commands create, and nothing else. A file that only exists on your own machine belongs in
+# .git/info/exclude, which is local and never published.
+
+# Workspace files created by the commands (/setup, /dimensions, /jd, /cv, /cover-letter, /prep, /pipeline)
+CLAUDE.md
+dimensions.md
+jd-log.md
+pipeline.md
+screening-criteria.md
 encyclopedia/
 jd-analysis/
 tailored-cvs/
-jd-log.md
-dimensions.md
-CLAUDE.md
-
-# Local development skills (copies of skills/ for local testing)
-.claude/skills/
-
-# Internal docs (not part of the plugin)
-docs/
 interviews/
 
-# Personal job-search working data (never commit — remote is public)
-screening-criteria.md
-HANDOVER.md
-cv-checklist.md
-scraper/screening-log.md
+# The job hunt and /screen (the scripts, sources/, tests/ and hunt-config.example.json ARE tracked)
+scraper/hunt-config.json
+scraper/hunt/
+scraper/digest/
 scraper/out/
-scraper/urls*.txt
-scraper/linkedin_screener_handoff.md
+scraper/screening-log.md
+
+# Local copies of skills/ for development (README, "For developers")
+.claude/skills/
+
+# Python
+__pycache__/
+*.pyc

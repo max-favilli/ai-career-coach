@@ -7,16 +7,20 @@ description: "Craft a tailored CV for a specific role after JD analysis. Generat
 
 Generate a tailored CV for a specific role after `/jd` analysis and gap interview are complete.
 
+**Argument (optional):** a company or role name, as in `/cv Northwind` or `/cv head of operations`. It selects the analysis. Without an argument the command behaves as described in Step 1.
+
 ## Instructions
 
 ### Step 1: Load context
 
 1. Read `encyclopedia/career-encyclopedia.md`. If missing, tell the user to run `/setup` first.
-2. List JD analyses in `jd-analysis/`. 
-   - If only one exists, use it.
+2. List JD analyses in `jd-analysis/`.
+   - **If the user gave a company or role name** ($ARGUMENTS, or in their words: "write the CV for Northwind"), match it against the file names and the headers of the analyses, ignoring case, partial matches allowed. One match: use it. Several matches: ask which, with only the matches as options. No match: say so, list what exists, and ask.
+   - With no name: if only one exists, use it.
    - If multiple exist, ask the user which one (use AskUserQuestion with the available analyses as options).
    - If none exist, tell the user to run `/jd` first.
 3. Read the selected JD analysis. If it was a "Pass" recommendation, warn the user: "This JD was analyzed as a Pass. Are you sure you want to tailor a CV for it?"
+4. If the analysis has an `## Open questions (gap interview deferred)` section (it came from `/jd` batch mode), ask those questions now, ONE at a time with AskUserQuestion, before writing anything. Record the answers in the analysis file and the encyclopedia. A CV is never written around an unanswered question.
 
 ### Step 2: Select the frame
 
@@ -137,6 +141,9 @@ Show the user the CV and highlight:
 
 Ask if they want to make changes. Iterate until they're satisfied.
 
-### Step 9: Update JD log
+### Step 9: Update the pipeline and the JD log
 
-After the CV is finalized, ask the user: "Would you like me to mark this role as 'Applied' in the JD log?" If yes, update the corresponding row in `jd-log.md`.
+1. If `pipeline.md` exists (see the `/pipeline` skill), write the PDF's file name into the **Tailored CV** cell of the role's Queue row and set `Recommendation` to "Apply" (plus anything to state or ask on the form, such as the salary-field guidance from the analysis). A file name in that cell means "ready to send".
+2. Tell the user plainly: **send it soon.** Postings often close within days of being found, and a finished CV that waits a week is frequently a CV for a closed role. If the posting is more than a few days old, suggest checking it is still open first (`/hunt` check open, or simply opening the link).
+3. When the user reports that they applied, record it with `/pipeline` ("X applied"): the date, the channel, this CV file, the form answers and any figure stated. From that moment the CV file is frozen: never edit a CV that has been sent; corrections go into new documents.
+4. If there is no `pipeline.md`, ask: "Would you like me to mark this role as 'Applied' in the JD log?" If yes, update the corresponding row in `jd-log.md`.

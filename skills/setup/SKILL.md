@@ -7,11 +7,15 @@ description: "Set up the AI Career Coach: create workspace structure, build your
 
 One-time setup for the AI Career Coach. Creates workspace structure, builds your career encyclopedia through an interactive interview, and optionally defines scoring dimensions.
 
+**One rule for a second run:** an existing encyclopedia is never rebuilt, re-interviewed or overwritten by `/setup`. A re-run only re-creates `CLAUDE.md` and creates what is missing.
+
 ## Instructions
 
 ### Step 1: Check if already set up
 
 Check if `CLAUDE.md` exists in the workspace root. If it does, warn the user: "Setup has already been run. Do you want to re-run it? This will overwrite your CLAUDE.md but will NOT touch your encyclopedia or other files." If they say no, stop.
+
+Then check whether `encyclopedia/career-encyclopedia.md` exists and has content. Remember the answer: it decides Step 4. This applies on a re-run and also on a first run in a folder that already holds an encyclopedia.
 
 ### Step 2: Create folder structure
 
@@ -19,6 +23,33 @@ Create these directories if they don't exist:
 - `encyclopedia/`
 - `jd-analysis/`
 - `tailored-cvs/`
+- `interviews/`
+
+### Step 2b: Keep personal files out of git
+
+Run `git rev-parse --is-inside-work-tree` in the workspace. If it is not a git repository, skip this step.
+
+If it is, make sure `.gitignore` (create it if missing) contains every one of these lines, and append the ones that are missing. Never remove or reorder existing lines.
+
+```
+# AI Career Coach: personal files
+CLAUDE.md
+dimensions.md
+jd-log.md
+pipeline.md
+screening-criteria.md
+encyclopedia/
+jd-analysis/
+tailored-cvs/
+interviews/
+scraper/hunt-config.json
+scraper/hunt/
+scraper/digest/
+scraper/out/
+scraper/screening-log.md
+```
+
+Tell the user which lines you added. Add one sentence: ignoring a file does not remove it from a repository it was already committed to, so if the folder was pushed anywhere before, they should check what is there.
 
 ### Step 3: Create CLAUDE.md
 
@@ -36,6 +67,8 @@ This workspace is your long-term job hunting system. Claude is your career posit
 3. **The encyclopedia is the source of truth.** `encyclopedia/career-encyclopedia.md` contains everything known about your career. Read it at the start of every task.
 4. **Interview before crafting.** For every new JD, conduct a gap interview before writing anything.
 5. **Honesty about fit.** Tell the user when a role is a poor match. Their time is more valuable than another application.
+6. **Prepare speaking, not just content.** A correct interview answer is two-thirds of the job. Every prepared answer gets ONE THEME, the company's own vocabulary, and is written for speaking: one sentence per line, under about 40 seconds.
+7. **Never apply, never contact.** Claude finds, analyses, writes and prepares. Applying and writing to people is always the user's own act.
 
 ## Interaction Style
 
@@ -57,7 +90,7 @@ When scoring a JD against dimensions, ALWAYS present scores as a table for easy 
 | Domain | X/10 | Brief note |
 | ... | ... | ... |
 
-Follow the table with the overall recommendation and key concerns.
+Follow the table with the overall score (the weighted mean of the dimension scores, one decimal; equal weights unless `dimensions.md` says otherwise), then the recommendation and key concerns.
 
 ## Folder Structure
 
@@ -66,6 +99,19 @@ Follow the table with the overall recommendation and key concerns.
 - `jd-analysis/` — Job description analyses
 - `jd-log.md` — Running log of all analyzed JDs
 - `tailored-cvs/` — Output CVs (markdown, HTML, PDF)
+- `pipeline.md` — One file, three tables: the **Queue** of jobs awaiting a decision, **Live** applications with exactly what each company received, and **Closed** roles
+- `interviews/` — Interview preparation documents, call records and rehearsal notes
+- `screening-criteria.md` — Your personal pre-filter (used by `/screen` and the hunt)
+- `scraper/` — The job-hunt script, its configuration, daily digests and saved postings
+
+## Pipeline Rules
+
+- The Queue table always has these columns, in this order: `Company | Role · Location | Score | Why | Repeat/new | Recommendation | JD | Tailored CV`. Score is blank until `/jd` has run; Tailored CV is blank until `/cv` has run. It is ordered by score, unscored rows last.
+- A row leaves the Queue only when the job is applied to (it moves to Live) or passed/closed (it moves to Closed).
+- Update `pipeline.md` on every `/jd`, `/cv`, application, reply and rejection. Change it by small located edits written through a temp file; never regenerate it.
+- Before analysing or saving any posting, check for repeats: the same role is often reposted under a new id.
+- The user must always know exactly what each company received: record the CV file, form answers and any stated figure with every application.
+- Never edit a CV that has already been sent. Corrections go into new documents.
 
 ## Available Commands
 
@@ -75,6 +121,12 @@ Follow the table with the overall recommendation and key concerns.
 - `/cv` — Craft a tailored CV after JD analysis
 - `/cover-letter` — Generate a tailored cover letter after JD analysis
 - `/add-to-encyclopedia` — Add new career content
+- `/screen` — Quick pre-filter for a batch of job-posting links
+- `/hunt` — Set up and run the automated daily job hunt
+- `/brief` — Morning briefing: triage what the hunt found
+- `/pipeline` — Show and update the pipeline ("X applied", "pass X")
+- `/prep` — Prepare for an interview; record the call afterwards
+- `/rehearse` — Mock interview from your prep document
 
 ## Representation Rules
 
@@ -87,7 +139,9 @@ Follow the table with the overall recommendation and key concerns.
 
 ### Step 4: Build the career encyclopedia
 
-Ask the user ONE question at a time using the AskUserQuestion tool. Always provide pre-baked answer options.
+**If `encyclopedia/career-encyclopedia.md` already exists and has content (Step 1), skip Step 4 and Step 5 completely.** Do not interview, do not parse a CV, do not save, do not touch the file. Tell the user: "Your encyclopedia is already there and I have not changed it. To add to it, run `/add-to-encyclopedia`." Then continue with Step 6. On such a run `/setup` only re-creates `CLAUDE.md` and creates what is missing (folders, `.gitignore` lines).
+
+Otherwise, build it now. Ask the user ONE question at a time using the AskUserQuestion tool. Always provide pre-baked answer options.
 
 **First question:** "Do you have an existing CV, LinkedIn export, or career summary I can start from?"
 - Options: "Yes, I'll paste it now" / "Yes, I have a file path" / "No, let's start from scratch"
@@ -129,6 +183,8 @@ Ask at minimum 5-8 clarifying questions. The goal is to make the encyclopedia ri
 6. **Career aspirations** — what they want next, what energizes them, what drains them, practical requirements (salary, location, company size)
 
 ### Step 5: Save the encyclopedia
+
+(Skipped when the encyclopedia already existed: see Step 4.)
 
 Save to `encyclopedia/career-encyclopedia.md` with this structure:
 
@@ -177,4 +233,11 @@ Ask: "Would you like to define your scoring dimensions now? Dimensions are the c
 
 If yes, tell the user to run `/dimensions`.
 
-Print a summary of what was created and what commands are available.
+### Step 7: Offer the automated hunt
+
+Ask: "Would you like me to look for jobs for you every day? The hunt watches the career sites of companies you choose (and, if you opt in, LinkedIn), filters postings with your rules, and puts the ones worth a decision into your pipeline."
+- Options: "Yes, set it up" / "Later, I'll run /hunt when I'm ready" / "No, I'll bring my own job postings"
+
+If yes, tell the user to run `/hunt` (it needs Python 3.9+ on this machine). Do not start it inside `/setup`: it is its own interview.
+
+Print a summary of what was created, what was left untouched (an existing encyclopedia), which lines were added to `.gitignore` if the workspace is a git repository, and what commands are available.
