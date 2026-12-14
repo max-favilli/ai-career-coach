@@ -1,0 +1,4 @@
+interface:
+  display_name: "Application Pipeline"
+  short_description: "Track decisions, applications and closed roles"
+  default_prompt: "Use $ai-career-coach:pipeline to show my pipeline and what is still open."

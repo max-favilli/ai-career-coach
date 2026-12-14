@@ -1,8 +1,10 @@
 # AI Career Coach
 
-A Claude Code plugin that turns Claude into your long-term career positioning partner — not a one-shot CV writer.
+A plugin for Claude Code and Codex that turns your AI assistant into your long-term career positioning partner — not a one-shot CV writer.
 
 > **What's new in 1.1** (December 2026): the plugin now works before and after the CV. `/hunt` finds postings for you every day and screens them against your profile. `/brief` and `/pipeline` keep one queue of decisions and a record of what every company received. `/prep` and `/rehearse` get you ready for the interview. It still never applies for you and never contacts anyone. See the [command reference](COMMANDS.md) and the [changelog](CHANGELOG.md).
+
+> **Coming in 1.2: Codex support**, contributed by Mazen Alsenih. The same twelve skills and the same career files work in Claude Code and in Codex. See [Using it in Codex](#using-it-in-codex).
 
 ## What it does
 
@@ -22,6 +24,8 @@ The plugin also tells you when to **pass** — your time is more valuable than a
 6. **Prepare and rehearse interviews** — A preparation document written for *speaking* (one theme, the company's own words, answers under 40 seconds), a record of what was said on every call, and a mock interview that measures your answers.
 
 ## Getting Started
+
+The steps below use Claude Code. For Codex, see [Using it in Codex](#using-it-in-codex): the workspace, the files and the commands are the same.
 
 ### Prerequisites
 
@@ -55,6 +59,30 @@ claude plugin marketplace update ai-career-coach-marketplace
 claude plugin update ai-career-coach
 ```
 
+### Using it in Codex
+
+Use a current [Codex](https://developers.openai.com/codex/) client with plugin support. With the Codex CLI:
+
+```bash
+codex plugin marketplace add max-favilli/ai-career-coach
+codex plugin add ai-career-coach@ai-career-coach-marketplace
+```
+
+Start a new Codex session in your job-search folder and select **AI Career Coach** in the skill picker, or ask "Set up my career coach". If `codex plugin add` is unavailable in your client version, register the marketplace with `codex plugin marketplace add`, then install **AI Career Coach** from that source in the desktop app's plugin browser. Restart the app and start a new chat after installing or updating.
+
+Codex reads `.codex-plugin/plugin.json` and the existing `.claude-plugin/marketplace.json` through its legacy marketplace support, so there is one set of skills, not a copy per host. See OpenAI's [plugin packaging documentation](https://developers.openai.com/plugins/build/plugins).
+
+**How to call a command.** This README and [COMMANDS.md](COMMANDS.md) write commands in their short form: `/setup`, `/jd`, `/cv`.
+
+| | Claude Code | Codex |
+|---|---|---|
+| A command | `/ai-career-coach:jd` (namespaced plugin command) | `$ai-career-coach:jd`, or the skill picker |
+| Plain words | "analyze this job" | "analyze this job" |
+
+**One workspace, both hosts.** `/setup` writes its instructions into a marked block of `CLAUDE.md` in Claude Code and of `AGENTS.md` in Codex, and leaves everything outside the block alone. If you use both hosts in the same folder, run `/setup` once in each: the encyclopedia, analyses, CVs and pipeline are shared, and a second run never touches an existing encyclopedia.
+
+**The automated hunt in Codex.** The daily hunt is a script that your operating system's scheduler runs, outside any session. Its screening step calls the Claude Code command-line tool (`claude`, or the path in `claude_path`). If you use only Codex and that tool is not installed, run the hunt with screening off (`screen_enabled: false` in `scraper/hunt-config.json`, or `--no-screen` for one run): the rule filters still work and the digest lists what passed them, not screened and not yet queued. `/brief` reports those candidates, and you can have them read against your criteria in the session, or send the good ones to `/jd`. With the Claude Code CLI installed, screening works whichever host you use for everything else.
+
 ### Set up your workspace
 
 ```bash
@@ -62,7 +90,7 @@ claude plugin update ai-career-coach
 mkdir my-job-search
 cd my-job-search
 
-# Launch Claude Code
+# Launch Claude Code (or Codex: codex)
 claude
 ```
 
@@ -111,6 +139,30 @@ New-Item -ItemType Directory -Force .claude\skills | Out-Null; Copy-Item -Recurs
 
 Then open Claude Code in this folder. The tests of the hunt script run with `python -X utf8 -m unittest discover -s scraper/tests`.
 
+To test the checkout as an installed plugin instead, register it as a local marketplace in the host you are testing:
+
+```bash
+# Claude Code
+claude plugin marketplace add .
+claude plugin install ai-career-coach@ai-career-coach-marketplace
+
+# Codex
+codex plugin marketplace add .
+codex plugin add ai-career-coach@ai-career-coach-marketplace
+```
+
+If the marketplace name is already registered from another source, remove that registration first. Installing copies the plugin into a cache: reinstall after an edit and start a new session. For Claude Code, `claude --plugin-dir /absolute/path/to/ai-career-coach` loads the checkout directly for one session.
+
+The package checks (both manifests, the twelve skills and their Codex metadata):
+
+```bash
+python -m pip install -r requirements-dev.txt
+python scripts/validate_plugin.py
+python -m unittest discover -s tests
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the manual smoke tests in both hosts and for what the automated checks do not prove.
+
 ## Commands
 
 | Command | What it does |
@@ -129,6 +181,8 @@ Then open Claude Code in this folder. The tests of the hunt script run with `pyt
 | `/rehearse` | Mock interview from your prep document: one question at a time, feedback on length, theme, wording and honesty, then the follow-up probe. |
 
 Full reference with examples: [COMMANDS.md](COMMANDS.md)
+
+In Codex, the same commands are `$ai-career-coach:setup`, `$ai-career-coach:jd` and so on: see [Using it in Codex](#using-it-in-codex).
 
 What changed in each release: [CHANGELOG.md](CHANGELOG.md)
 
@@ -227,7 +281,7 @@ After `/setup`, your workspace looks like this:
 
 ```
 my-job-search/
-├── CLAUDE.md                    # Behavioral instructions (created by /setup)
+├── CLAUDE.md                    # Behavioral instructions (created by /setup; AGENTS.md in Codex)
 ├── dimensions.md                # Your scoring criteria
 ├── jd-log.md                    # Running log of all analyzed JDs
 ├── pipeline.md                  # Queue, live applications, closed roles
@@ -249,7 +303,7 @@ my-job-search/
     └── hunt/                    # Saved postings, run log, your profile digest
 ```
 
-Everything in this folder is yours and stays on your machine. If you keep the folder in git, `/setup` appends every personal path to `.gitignore` and tells you which lines it added: `CLAUDE.md`, `dimensions.md`, `jd-log.md`, `pipeline.md`, `screening-criteria.md`, `encyclopedia/`, `jd-analysis/`, `tailored-cvs/`, `interviews/` and the hunt's files under `scraper/`. `/hunt` checks its own files again when you set it up. A workspace created with an earlier version is not covered until you run `/setup` again or add the lines yourself, and ignoring a file does not remove it from a repository it was already committed to.
+Everything in this folder is yours and stays on your machine. If you keep the folder in git, `/setup` appends every personal path to `.gitignore` and tells you which lines it added: `CLAUDE.md`, `AGENTS.md`, `dimensions.md`, `jd-log.md`, `pipeline.md`, `screening-criteria.md`, `encyclopedia/`, `jd-analysis/`, `tailored-cvs/`, `interviews/` and the hunt's files under `scraper/`. `/hunt` checks its own files again when you set it up. A workspace created with an earlier version is not covered until you run `/setup` again or add the lines yourself, and ignoring a file does not remove it from a repository it was already committed to.
 
 ## Why it gets better over time
 
@@ -272,7 +326,8 @@ The encyclopedia is the compounding asset. Every conversation makes it richer.
 
 ## Requirements
 
-- [Claude Code](https://claude.ai/code) CLI
+- [Claude Code](https://claude.ai/code) CLI, or a [Codex](https://developers.openai.com/codex/) client with plugin support
+- The screening step of `/hunt` needs the Claude Code CLI on the machine, also when you use Codex (without it, the hunt runs with screening off)
 - Node.js (optional, for automated PDF generation via `npx md-to-pdf`)
 - A browser (fallback for PDF generation — the styled HTML prints cleanly)
 - Python 3.9+ with `pip install requests beautifulsoup4` (only for `/hunt`, `/screen` and LinkedIn links in `/jd`)

@@ -9,6 +9,10 @@ Turn last night's hunt into decisions. The hunt (`/hunt`) appended its strong an
 
 **Never apply and never contact anyone.** The briefing ends with recommendations.
 
+## Workspace and invocation
+
+Career files live in the user's career workspace: resolve their paths relative to it, never to the installed plugin directory. The commands this skill names in their short form (`/jd`, `/cv`, `/setup` and the others) are this plugin's skills: they can be invoked as `/ai-career-coach:skill-name` in Claude Code and `$ai-career-coach:skill-name` in Codex; natural-language requests also work.
+
 ## Instructions
 
 ### Step 1: Find today's run
@@ -31,7 +35,7 @@ Job boards repost the same role under a new id, recruiters re-advertise a client
 
 ### Step 3: Triage the Inbox
 
-Open the queue file (`pipeline.md` unless the workspace's `CLAUDE.md` names another) and work through the Inbox table:
+Open the queue file (`pipeline.md` unless the workspace's `CLAUDE.md`, or `AGENTS.md` in Codex, names another) and work through the Inbox table:
 
 - **Into the Queue**: rows worth a decision. Fill `Repeat/new` and `Recommendation`. Move the row from the Inbox table into the Queue table.
 - **One vocabulary for `Recommendation`**, here and in every other command: `/jd`, `triage: /jd or pass`, `/cv`, `Apply`, `Apply and ask <what>`, `Hold: <for what>`, `Pass: <why>`. A short note may follow ("/jd · ask comp first"). The hunt writes `/jd` for a strong posting and `triage: /jd or pass` for one worth a look, with a coloured marker in front; keep or drop the marker, it carries no meaning of its own. Rows written before this vocabulary may say "run /jd": read that as `/jd`, and write `/jd` when you touch the row.
@@ -74,4 +78,4 @@ If the batch shows a pattern (the same wrong kind of role surfacing every day, a
 
 ## Scheduling the briefing itself
 
-The hunt runs from the operating system's scheduler; the briefing needs a Claude session. In a long-lived session the user can ask for it to be repeated every morning (a session cron); otherwise they simply type `/brief` when they sit down.
+The hunt runs from the operating system's scheduler; the briefing needs an open session with the assistant (Claude Code or Codex). In a long-lived Claude Code session the user can ask for it to be repeated every morning (a session cron); otherwise they simply type `/brief` when they sit down.

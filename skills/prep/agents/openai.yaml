@@ -1,0 +1,4 @@
+interface:
+  display_name: "Interview Preparation"
+  short_description: "Prepare spoken answers for an interview or call"
+  default_prompt: "Use $ai-career-coach:prep to prepare me for my interview."

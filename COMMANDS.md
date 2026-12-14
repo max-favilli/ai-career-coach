@@ -12,6 +12,8 @@ Three rules hold for every command:
 
 You type commands in Claude Code, inside your workspace folder. Each command also starts when you say what you want in plain words ("analyze this job", "Northwind applied"). The phrases each command listens for are listed in its section.
 
+**In Codex** (from version 1.2.0) the commands are the same skills, and so are the files. Where this reference says `/jd`, type `$ai-career-coach:jd`, pick the skill in the skill picker, or say it in plain words; in Claude Code the namespaced form is `/ai-career-coach:jd`. `/setup` writes its instructions to `AGENTS.md` there instead of `CLAUDE.md`. One difference: the screening step of the hunt is run by the script through the Claude command-line tool, so without that tool the hunt runs with screening off (`screen_enabled` set to `false`, or `--no-screen`), and its digest lists candidates that were not screened. See [/hunt](#hunt).
+
 ## Contents
 
 1. [Which command when](#which-command-when)

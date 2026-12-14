@@ -9,6 +9,10 @@ A correct answer is two-thirds of the job. The other third is whether it can be 
 
 **Honesty rule:** every claim in the document must be supported by the encyclopedia. Gaps are prepared as honest answers, never papered over. Never coach a claim the encyclopedia does not support.
 
+## Workspace and invocation
+
+Career files live in the user's career workspace: resolve their paths relative to it, never to the installed plugin directory. The commands this skill names in their short form (`/jd`, `/cv`, `/setup` and the others) are this plugin's skills: they can be invoked as `/ai-career-coach:skill-name` in Claude Code and `$ai-career-coach:skill-name` in Codex; natural-language requests also work.
+
 ## The speaking method (apply it to every answer you write)
 
 1. **ONE THEME.** Before writing anything, decide the single sentence the interviewer should repeat to a colleague afterwards. Every answer exists to remind them of it. A detail that does not serve it is cut, however true.
@@ -37,14 +41,14 @@ A correct answer is two-thirds of the job. The other third is whether it can be 
 ### Step 2: Load context
 
 1. `encyclopedia/career-encyclopedia.md`. If missing, tell the user to run `/setup` first.
-2. The role's analysis in `jd-analysis/`. If several could match, ask which (AskUserQuestion). If there is none, ask for the posting and run `/jd` first: prep without a qualification table is guesswork.
+2. The role's analysis in `jd-analysis/`. If several could match, ask which (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat). If there is none, ask for the posting and run `/jd` first: prep without a qualification table is guesswork.
 3. **What they have**: the Live row in `pipeline.md` (or `jd-log.md`): which CV file was sent, the form answers, any figure already stated. Read that exact CV: the interviewer will quote it, and nothing said on the call may contradict it.
 4. Earlier files for the same company in `interviews/` (previous rounds, "CALL HELD" sections): facts learned, corrections owed.
-5. If present: `interviews/speaking-playbook.md` and `cv-checklist.md`. Both are optional files of the user's own; no command creates them, so skip them without comment when they are absent. Also any standing rules in `CLAUDE.md` (claims never to make).
+5. If present: `interviews/speaking-playbook.md` and `cv-checklist.md`. Both are optional files of the user's own; no command creates them, so skip them without comment when they are absent. Also any standing rules in `CLAUDE.md`, or `AGENTS.md` in Codex (claims never to make).
 
 ### Step 3: Ask only what you cannot find
 
-One question at a time with AskUserQuestion, and only if the invitation or the records do not say:
+One question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat), and only if the invitation or the records do not say:
 - Who is the interviewer, and what is their role? (recruiter or talent partner / hiring manager / future peer / executive or founder)
 - When, how long, which channel (video, phone, on site)? The date of the call goes into the file name (Step 5).
 - Has anything changed since the application (another offer, a new constraint)?

@@ -1,0 +1,4 @@
+PyYAML==6.0.1
+# The hunt script's unit tests import these at module level (no network is used).
+requests==2.32.5
+beautifulsoup4==4.15.0

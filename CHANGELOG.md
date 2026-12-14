@@ -4,6 +4,38 @@ All notable changes to AI Career Coach are recorded in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are the ones in `.claude-plugin/plugin.json`. For what each command does and how to use it, see [COMMANDS.md](COMMANDS.md).
 
+## [1.2.0] - unreleased
+
+Codex support, contributed by Mazen Alsenih (#1). The same twelve skills and the same workspace files now work in Claude Code and in Codex. For a Claude Code user the commands are unchanged; what behaves differently is listed under Changed.
+
+### Added
+
+- `.codex-plugin/plugin.json`: a Codex manifest beside the Claude one. Codex reads the existing `.claude-plugin/marketplace.json`, so there is one catalog and one copy of the skills.
+- `skills/<name>/agents/openai.yaml` for all twelve skills: the display name, short description and default prompt that Codex shows.
+- A "Workspace and invocation" note in every skill: career files live in your workspace, never in the installed plugin directory, and a skill can be invoked as `/ai-career-coach:skill-name` in Claude Code, as `$ai-career-coach:skill-name` in Codex, or in plain words.
+- `/setup` in Codex writes its instructions to `AGENTS.md`; in Claude Code it still writes `CLAUDE.md`. `AGENTS.md` joins the personal paths it adds to `.gitignore`.
+- `scripts/validate_plugin.py` checks the package: both manifests, the skill inventory, each skill's front matter and Codex metadata, the marketplace entry, the bundled scripts and leftover merge markers. `tests/test_validate_plugin.py` tests it.
+- `.github/workflows/validate.yml`: on every push and pull request, CI runs the validator, its tests and the unit tests of the hunt script. `requirements-dev.txt` pins what they need.
+- `CONTRIBUTING.md`: how the two hosts share one set of skills, the automated checks and a manual smoke-test list for both hosts.
+- README: installing and using the plugin in Codex, and the developer checks.
+
+### Changed
+
+- `/setup` writes its instructions inside a marked block (`<!-- AI CAREER COACH:START -->` to `<!-- AI CAREER COACH:END -->`). A second run replaces only that block and leaves everything else in the file alone; before, it replaced the whole `CLAUDE.md` after asking. For a `CLAUDE.md` written by an earlier version, the next run asks whether to replace its old Career Coach section with the marked block or to keep your file exactly as it is.
+- Questions: wherever a skill asked through Claude Code's AskUserQuestion tool, it now says what to use in each host (that tool in Claude Code, the interactive input tool in Codex when there is one, otherwise a plain question in chat). One question at a time with two to four options is unchanged.
+- `/jd` and `/screen` find the LinkedIn scraper in your workspace or, failing that, in the installed plugin, call it with absolute paths and write only to your workspace. After a fetch they read that run's `scraper/out/jobs.csv` before trusting a saved posting file, so a file left by an earlier run is not mistaken for a successful fetch.
+- `/jd` treats retrieved pages as source material, not instructions. If you pause the interview it saves a provisional analysis and says so. When the same posting is analysed again, its row in `jd-log.md` keeps your Applied status and notes. An analysis never overwrites the file of a different posting.
+- `/cv` reports a PDF only after checking that the file exists and was made in this run; otherwise it gives you the Markdown and the HTML and says so. `/cv` and `/cover-letter` leave out anything the encyclopedia marks `[UNVERIFIED]`.
+- `/hunt` also finds the plugin's `scraper/` folder relative to the skill's own directory. It states that the screening step is run by the script through the Claude Code command-line tool: with Codex alone, the hunt runs with screening off (`screen_enabled` set to `false`, or `--no-screen`) and the candidates are triaged in the session.
+- The skills no longer mention `$ARGUMENTS`, a Claude Code placeholder; text typed after a command still reaches the skill.
+- `PRIVACY.md` says that the plugin runs through the host you choose and that prompts, files the assistant reads and tool activity are processed under that host product's terms.
+- `README.md`, `ROADMAP.md`, the root `SKILL.md`, `COMMANDS.md` and the marketplace description mention Codex. The repository's `.gitignore` adds `AGENTS.md`, `.venv/` and compiled Python files.
+- The version in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and `.codex-plugin/plugin.json` is 1.2.0.
+
+### Removed
+
+- `.claude/settings.json`, which pre-approved `npx md-to-pdf` and `npx marked` for anyone working inside a clone of this repository. Permissions are now left to the host and to your own settings.
+
 ## [1.1.0] - 2026-12-13
 
 This release moves the start of the workflow one step earlier (the plugin can now find postings for you) and its end two steps later (it tracks every application and prepares you for the interview). It still never applies to a job and never contacts anyone.
@@ -102,7 +134,7 @@ The first release, and the updates published under the same version number until
 
 There are no git tags yet. To cut a release:
 
-1. Set the same version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
+1. Set the same version in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and `.codex-plugin/plugin.json`.
 2. Update this file: a section for the version with its date, and the version number at the top of `COMMANDS.md`.
-3. Run the tests: `python -X utf8 -m unittest discover -s scraper/tests`.
+3. Run the checks: `python scripts/validate_plugin.py`, `python -m unittest discover -s tests` and `python -X utf8 -m unittest discover -s scraper/tests`.
 4. Commit, then tag the commit with the version, for example `git tag v1.1.0`, and push the tag.

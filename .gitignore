@@ -5,6 +5,7 @@
 
 # Workspace files created by the commands (/setup, /dimensions, /jd, /cv, /cover-letter, /prep, /pipeline)
 CLAUDE.md
+AGENTS.md
 dimensions.md
 jd-log.md
 pipeline.md
@@ -25,5 +26,6 @@ scraper/screening-log.md
 .claude/skills/
 
 # Python
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]

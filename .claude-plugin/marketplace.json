@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "ai-career-coach-marketplace",
-  "description": "AI Career Coach plugin for Claude Code",
+  "description": "AI Career Coach plugin for Claude Code and Codex",
   "owner": {
     "name": "Max Favilli",
     "url": "https://linkedin.com/in/maxfavilli"
@@ -16,7 +16,7 @@
       },
       "category": "productivity",
       "source": "./",
-      "version": "1.1.0"
+      "version": "1.2.0"
     }
   ]
 }

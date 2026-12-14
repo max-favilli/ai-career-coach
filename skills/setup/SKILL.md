@@ -7,13 +7,26 @@ description: "Set up the AI Career Coach: create workspace structure, build your
 
 One-time setup for the AI Career Coach. Creates workspace structure, builds your career encyclopedia through an interactive interview, and optionally defines scoring dimensions.
 
-**One rule for a second run:** an existing encyclopedia is never rebuilt, re-interviewed or overwritten by `/setup`. A re-run only re-creates `CLAUDE.md` and creates what is missing.
+**One rule for a second run:** an existing encyclopedia is never rebuilt, re-interviewed or overwritten by `/setup`. A re-run only refreshes the Career Coach block in the host's instruction file (`CLAUDE.md` or `AGENTS.md`) and creates what is missing.
+
+## Workspace and invocation
+
+Career files live in the user's career workspace: resolve their paths relative to it, never to the installed plugin directory. The commands this skill names in their short form (`/jd`, `/cv`, `/setup` and the others) are this plugin's skills: they can be invoked as `/ai-career-coach:skill-name` in Claude Code and `$ai-career-coach:skill-name` in Codex; natural-language requests also work.
+
+If the current folder is the installed plugin directory itself (the host's plugin cache), ask the user for a career workspace before saving anything personal. A clone of the plugin's repository used as a workspace is fine: its `.gitignore` covers the personal files.
 
 ## Instructions
 
 ### Step 1: Check if already set up
 
-Check if `CLAUDE.md` exists in the workspace root. If it does, warn the user: "Setup has already been run. Do you want to re-run it? This will overwrite your CLAUDE.md but will NOT touch your encyclopedia or other files." If they say no, stop.
+**Pick the instruction file of the host you are running in:** `CLAUDE.md` in Claude Code, `AGENTS.md` in Codex. If you cannot tell which host this is, ask the user which file they want. "The instruction file" below means that one. Leave the other host's file exactly as it is unless the user asks for both.
+
+Check whether the instruction file exists in the workspace root and whether it contains the managed block: the lines from `<!-- AI CAREER COACH:START -->` to `<!-- AI CAREER COACH:END -->` (Step 3).
+
+- **It contains the managed block:** setup has been run. Warn the user: "Setup has already been run. Do you want to re-run it? This will replace the Career Coach section between the markers in your {CLAUDE.md or AGENTS.md} but will NOT touch anything outside the markers, your encyclopedia or other files." If they say no, stop.
+- **It has no markers but holds a Career Coach section written by a version before 1.2.0** (it begins with `# Career Coach Command Center`): setup has been run. Say so and ask what to do with the file, with these options: "Replace the old Career Coach section with the new marked block" (lines outside that section are kept; changes the user made inside it are replaced, so say that) / "Keep my file exactly as it is" (leave the file untouched, do not append a second Career Coach section, and continue with the other steps) / "Stop".
+- **It holds only the user's own instructions:** this is not a re-run. Nothing in the file will be changed; the block is added at the end (Step 3).
+- **It does not exist:** first run.
 
 Then check whether `encyclopedia/career-encyclopedia.md` exists and has content. Remember the answer: it decides Step 4. This applies on a re-run and also on a first run in a folder that already holds an encyclopedia.
 
@@ -34,6 +47,7 @@ If it is, make sure `.gitignore` (create it if missing) contains every one of th
 ```
 # AI Career Coach: personal files
 CLAUDE.md
+AGENTS.md
 dimensions.md
 jd-log.md
 pipeline.md
@@ -51,11 +65,20 @@ scraper/screening-log.md
 
 Tell the user which lines you added. Add one sentence: ignoring a file does not remove it from a repository it was already committed to, so if the folder was pushed anywhere before, they should check what is there.
 
-### Step 3: Create CLAUDE.md
+### Step 3: Write the instruction file (`CLAUDE.md` or `AGENTS.md`)
 
-Write the following content to `CLAUDE.md` in the workspace root:
+Write the block below, markers included, to the instruction file chosen in Step 1, in the workspace root. Only the text between the markers is ever yours to change:
+
+- **No file:** create it with the block.
+- **A file with the managed block:** replace only what is between the markers. Everything outside them stays exactly as it is. If the block would not change, do not rewrite the file.
+- **A file with an old, unmarked Career Coach section:** only if the user chose "Replace" in Step 1, replace that section, from `# Career Coach Command Center` to the end of its `## Representation Rules` list, with the block, and keep every line outside it. If you cannot tell where the old section ends, keep the doubtful lines below the block and say so. If the user chose to keep the file, do not write to it.
+- **A file with only the user's own instructions:** append the block at the end.
+- **Markers incomplete or duplicated** (a START without an END, two blocks): change nothing in that file, say what you found, and let the user decide. Never guess which text to replace.
+
+In `AGENTS.md`, write "The assistant" where the block says "Claude".
 
 ```markdown
+<!-- AI CAREER COACH:START -->
 # Career Coach Command Center
 
 This workspace is your long-term job hunting system. Claude is your career positioning partner, not a one-shot CV writer.
@@ -73,7 +96,7 @@ This workspace is your long-term job hunting system. Claude is your career posit
 ## Interaction Style
 
 **CRITICAL:** When asking questions during gap interviews, encyclopedia building, or any coaching interaction:
-- ALWAYS use the AskUserQuestion tool to ask questions
+- ALWAYS ask through the host's question tool: in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat
 - Ask ONE question at a time
 - Provide 2-4 pre-baked answer options that cover the most likely responses
 - The user can always select "Other" to provide free-text input
@@ -115,6 +138,8 @@ Follow the table with the overall score (the weighted mean of the dimension scor
 
 ## Available Commands
 
+They can be invoked as `/ai-career-coach:name` in Claude Code and `$ai-career-coach:name` in Codex; plain-language requests also work.
+
 - `/setup` — Initial onboarding (run once)
 - `/dimensions` — Define or refine scoring dimensions
 - `/jd` — Analyze a job description
@@ -135,22 +160,25 @@ Follow the table with the overall score (the weighted mean of the dimension scor
 - Early career dates can be approximate
 - Strategic representation is OK — help the company make a good hiring decision
 - Education: state what you studied and where, without specifying completion status unless the user tells you to
+<!-- AI CAREER COACH:END -->
 ```
 
 ### Step 4: Build the career encyclopedia
 
-**If `encyclopedia/career-encyclopedia.md` already exists and has content (Step 1), skip Step 4 and Step 5 completely.** Do not interview, do not parse a CV, do not save, do not touch the file. Tell the user: "Your encyclopedia is already there and I have not changed it. To add to it, run `/add-to-encyclopedia`." Then continue with Step 6. On such a run `/setup` only re-creates `CLAUDE.md` and creates what is missing (folders, `.gitignore` lines).
+**If `encyclopedia/career-encyclopedia.md` already exists and has content (Step 1), skip Step 4 and Step 5 completely.** Do not interview, do not parse a CV, do not save, do not touch the file. Tell the user: "Your encyclopedia is already there and I have not changed it. To add to it, run `/add-to-encyclopedia`." Then continue with Step 6. On such a run `/setup` only refreshes the Career Coach block in the instruction file and creates what is missing (folders, `.gitignore` lines).
 
-Otherwise, build it now. Ask the user ONE question at a time using the AskUserQuestion tool. Always provide pre-baked answer options.
+Otherwise, build it now. Ask the user ONE question at a time and wait for the answer: in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat. Always provide pre-baked answer options; a free-text answer must always be possible.
 
 **First question:** "Do you have an existing CV, LinkedIn export, or career summary I can start from?"
 - Options: "Yes, I'll paste it now" / "Yes, I have a file path" / "No, let's start from scratch"
+
+If the user already pasted or attached such material in this conversation, do not ask: use it.
 
 **If they provide content:** Read it and parse it into the encyclopedia structure below. Then you MUST conduct a thorough clarification interview BEFORE saving. Do NOT skip this step. Do NOT move on to dimensions until the interview is complete.
 
 **MANDATORY CLARIFICATION INTERVIEW (after parsing provided content):**
 
-Go through the parsed content section by section and ask about anything that is missing, vague, or could be stronger. Ask ONE question at a time using AskUserQuestion. Typical gaps to probe:
+Go through the parsed content section by section and ask about anything that is missing, vague, or could be stronger. Ask ONE question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat). Typical gaps to probe:
 
 - **For each role:** "What was your team size at {company}?" / "What was the key achievement you're most proud of here?" / "Why did you leave?"
 - **Technologies:** "You mention {technology} — what's your honest proficiency level?" (Options: Deep hands-on / Working knowledge / Oversight only / Historical, not current)
@@ -164,7 +192,7 @@ Go through the parsed content section by section and ask about anything that is 
   - "What's your minimum compensation requirement?"
   - "Location preferences — remote, hybrid, relocation?"
 
-Ask at minimum 5-8 clarifying questions. The goal is to make the encyclopedia richer than the source content, not just a reformatted copy. This interview is the core value of the setup process.
+Ask at minimum 5-8 clarifying questions. The goal is to make the encyclopedia richer than the source content, not just a reformatted copy. This interview is the core value of the setup process. The user may decline a question (compensation and contact details in particular): do not press, record nothing for it and move on.
 
 **If starting from scratch (no source content):** Interview systematically through each section below, one question at a time:
 
@@ -226,6 +254,8 @@ Save to `encyclopedia/career-encyclopedia.md` with this structure:
 (leadership stories, crisis management, unique achievements — added over time through /add-to-encyclopedia)
 ```
 
+Treat what the user states directly and what their own documents record as confirmed. Mark inferred, contradictory or uncertain claims with `[UNVERIFIED]`; never silently resolve a contradiction. If the user pauses the interview, save what is confirmed so far and list the gaps that remain, without filling them in.
+
 ### Step 6: Offer to define dimensions
 
 Ask: "Would you like to define your scoring dimensions now? Dimensions are the criteria used to score job descriptions against your profile."
@@ -240,4 +270,4 @@ Ask: "Would you like me to look for jobs for you every day? The hunt watches the
 
 If yes, tell the user to run `/hunt` (it needs Python 3.9+ on this machine). Do not start it inside `/setup`: it is its own interview.
 
-Print a summary of what was created, what was left untouched (an existing encyclopedia), which lines were added to `.gitignore` if the workspace is a git repository, and what commands are available.
+Print a summary of what was created (naming the instruction file that was written: `CLAUDE.md` or `AGENTS.md`), what was left untouched (an existing encyclopedia, everything outside the markers), which lines were added to `.gitignore` if the workspace is a git repository, and what commands are available.
