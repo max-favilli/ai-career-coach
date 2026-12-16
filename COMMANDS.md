@@ -1026,7 +1026,7 @@ The prep document has these parts, in this order:
 | Part | Content |
 |---|---|
 | Header | With whom, the seat, how and when you applied and with which CV, the analysis verdict, the meeting link |
-| 0. What this call is | What this kind of interviewer checks, the ONE THEME sentence, and the company's own phrases to use |
+| 0. What this call is | What this kind of interviewer checks, the ONE THEME sentence, the company's own phrases to use, and what to answer if they name a priority you have not prepared (your nearest evidence, by business function) |
 | 1. Opening | "Tell me about yourself", 45 to 60 seconds, three chapters with the most relevant last |
 | 2. Why this company | 30 seconds, three true reasons, the strongest last |
 | 3. Why leave, why now | 30 seconds, with a list of things never to say here |
@@ -1120,7 +1120,7 @@ Three questions to set the session, one at a time:
 2. **How hard?** Warm-up (the expected questions, friendly) / Realistic (follow-ups and one curveball) / Hostile (interruptions, doubt, the questions you hope they do not ask).
 3. **How will you answer?** Speak and paste the dictated transcript (best) / type what you would say.
 
-Then the interview itself, about eight to ten questions: the opening; why this company and why leave; the one question the prep file says they will certainly ask; two or three of the difficult questions, weakest first; compensation and location; one curveball the prep did not cover; "Do you have questions for me?"
+Then the interview itself, about eight to ten questions: the opening; why this company and why leave; the one question the prep file says they will certainly ask; two or three of the difficult questions, weakest first; compensation and location; one curveball the prep did not cover; "Do you have questions for me?" At least once the interviewer names a priority inside a question, to test whether you answer to it instead of telling the prepared story.
 
 If several prep files exist, it asks which.
 
@@ -1173,7 +1173,7 @@ And the scorecard at the end:
 #### Good to know
 
 - **Honesty rule.** It never coaches a claim your encyclopedia does not support. When an answer over-claims, the feedback says so and gives the true version, even if it is weaker.
-- **Feedback is short.** Seven things can be checked (theme, length, warning lights, never-say hits, unsupported claims, their words, a tighter version). You get the three or four that would change the outcome, and one specific line of praise.
+- **Feedback is short.** Eight things can be checked (theme, length, warning lights, never-say hits, unsupported claims, their words, their priority, a tighter version). You get the three or four that would change the outcome, and one specific line of praise.
 - **Length is measured.** Word count, converted at 140 words a minute. The target is under 40 seconds, 60 for the opening.
 - **Speak, do not type.** Typing hides length and filler words.
 - **Things it plays on purpose.** A "yes" question ("Could you start in March?"): a hesitant yes is flagged, because a delayed yes is heard as a no. The salary band: if you react with relief or name a lower figure, the scene is stopped and replayed. A real weakness: if you defend for thirty seconds, you are shown the one-line concession. Anything you volunteer that nobody asked for (family, other applications, criticism of an employer) is flagged.
