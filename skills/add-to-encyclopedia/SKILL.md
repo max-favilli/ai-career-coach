@@ -38,7 +38,7 @@ Parse the provided content and identify:
 
 ### Step 4: Interview to clarify
 
-For each piece of new information that needs clarification, ask ONE question at a time and wait for the answer (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat):
+For each piece of new information that needs clarification, ask ONE question at a time and wait for the answer (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat):
 
 - Ambiguous dates: "You mentioned working at {company}. When approximately did you start and leave?"
 - Skill proficiency: "You mention {technology}. What's your proficiency level?"

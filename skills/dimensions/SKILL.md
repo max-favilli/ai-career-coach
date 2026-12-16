@@ -11,7 +11,7 @@ Define or refine the scoring dimensions used by `/jd` to evaluate job descriptio
 
 Career files live in the user's career workspace: resolve their paths relative to it, never to the installed plugin directory. The commands this skill names in their short form (`/jd`, `/cv`, `/setup` and the others) are this plugin's skills: they can be invoked as `/ai-career-coach:skill-name` in Claude Code and `$ai-career-coach:skill-name` in Codex; natural-language requests also work.
 
-Every question in this skill is asked one at a time, waiting for the answer: in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat. A free-text answer must always be possible.
+Every question in this skill is asked one at a time, waiting for the answer: in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat. A free-text answer must always be possible.
 
 ## Instructions
 
@@ -69,7 +69,7 @@ The defaults fit most people. The encyclopedia may show that something else matt
 
 1. Read what the encyclopedia records, mainly under Career Aspirations: a salary minimum, location or attendance limits, a company size or stage preference, what energizes and what drains, anything stated as a deal-breaker.
 2. Derive **zero to three** candidate dimensions, each from a recorded line. Examples of the shape, not a list to copy: a recorded salary minimum suggests "Compensation Fit"; a recorded location limit suggests "Location & Attendance Fit"; a recorded preference for small companies suggests "Company Stage Fit".
-3. Propose them ONE at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat). Quote the line of the encyclopedia the proposal comes from, say what the dimension would measure and what scores high and low. Options: "Add it" / "Add it with changes" / "No".
+3. Propose them ONE at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat). Quote the line of the encyclopedia the proposal comes from, say what the dimension would measure and what scores high and low. Options: "Add it" / "Add it with changes" / "No".
 4. **Never invent facts about the user.** A proposal needs a recorded basis. If the encyclopedia records nothing beyond what the five defaults already cover, propose nothing and say so. Do not guess preferences from the user's job titles or industry.
 
 Then ask: "Anything else to change?"

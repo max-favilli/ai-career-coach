@@ -75,7 +75,7 @@ Write the block below, markers included, to the instruction file chosen in Step 
 - **A file with only the user's own instructions:** append the block at the end.
 - **Markers incomplete or duplicated** (a START without an END, two blocks): change nothing in that file, say what you found, and let the user decide. Never guess which text to replace.
 
-In `AGENTS.md`, write "The assistant" where the block says "Claude".
+In `AGENTS.md`, replace "Claude" with "The assistant" only in the opening paragraph and Core Principle 7 below. Keep the product name "Claude Code" in the host-specific question and invocation instructions.
 
 ```markdown
 <!-- AI CAREER COACH:START -->
@@ -96,10 +96,10 @@ This workspace is your long-term job hunting system. Claude is your career posit
 ## Interaction Style
 
 **CRITICAL:** When asking questions during gap interviews, encyclopedia building, or any coaching interaction:
-- ALWAYS ask through the host's question tool: in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat
+- ALWAYS ask through the host's question tool: in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat
 - Ask ONE question at a time
-- Provide 2-4 pre-baked answer options that cover the most likely responses
-- The user can always select "Other" to provide free-text input
+- Provide 2–4 pre-baked answer options that cover the most likely responses; if the host's input tool has a lower limit, use fewer options or ask a follow-up question
+- Always allow a free-text answer; use the host's built-in free-text entry when available
 - Wait for the answer before asking the next question
 - Never dump multiple questions at once
 
@@ -167,7 +167,7 @@ They can be invoked as `/ai-career-coach:name` in Claude Code and `$ai-career-co
 
 **If `encyclopedia/career-encyclopedia.md` already exists and has content (Step 1), skip Step 4 and Step 5 completely.** Do not interview, do not parse a CV, do not save, do not touch the file. Tell the user: "Your encyclopedia is already there and I have not changed it. To add to it, run `/add-to-encyclopedia`." Then continue with Step 6. On such a run `/setup` only refreshes the Career Coach block in the instruction file and creates what is missing (folders, `.gitignore` lines).
 
-Otherwise, build it now. Ask the user ONE question at a time and wait for the answer: in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat. Always provide pre-baked answer options; a free-text answer must always be possible.
+Otherwise, build it now. Ask the user ONE question at a time and wait for the answer: in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat. Always provide pre-baked answer options; a free-text answer must always be possible.
 
 **First question:** "Do you have an existing CV, LinkedIn export, or career summary I can start from?"
 - Options: "Yes, I'll paste it now" / "Yes, I have a file path" / "No, let's start from scratch"
@@ -178,7 +178,7 @@ If the user already pasted or attached such material in this conversation, do no
 
 **MANDATORY CLARIFICATION INTERVIEW (after parsing provided content):**
 
-Go through the parsed content section by section and ask about anything that is missing, vague, or could be stronger. Ask ONE question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat). Typical gaps to probe:
+Go through the parsed content section by section and ask about anything that is missing, vague, or could be stronger. Ask ONE question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat). Typical gaps to probe:
 
 - **For each role:** "What was your team size at {company}?" / "What was the key achievement you're most proud of here?" / "Why did you leave?"
 - **Technologies:** "You mention {technology} — what's your honest proficiency level?" (Options: Deep hands-on / Working knowledge / Oversight only / Historical, not current)

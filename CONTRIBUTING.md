@@ -18,7 +18,7 @@ python -m unittest discover -s tests
 python -X utf8 -m unittest discover -s scraper/tests
 ```
 
-The last line runs the unit tests of the hunt script (`scraper/job_hunter.py`); they use saved fixtures and make no network request. CI runs the same checks on pushes and pull requests. They validate package structure, metadata, and references. They do not prove the quality of coaching responses, browser access, PDF rendering, or interaction behavior.
+The last line runs the unit tests of the hunt script (`scraper/job_hunter.py`); they use saved fixtures and make no network request. CI runs the same checks on Ubuntu, macOS and Windows on pushes and pull requests. The symlink escape test skips only when Windows reports that the account lacks the privilege to create symlinks; other errors still fail. These checks validate package structure, metadata, and references. They do not prove the quality of coaching responses, browser access, PDF rendering, or interaction behavior.
 
 When Claude Code is installed, also run:
 
@@ -28,6 +28,8 @@ claude plugin validate .claude-plugin/marketplace.json
 ```
 
 Install from the checkout using the README's development instructions and start a new session. Use a temporary workspace and synthetic career details for smoke tests; never add real career information or authenticated scraper output to a fixture or pull request.
+
+For the twelve-skill Codex installation check, reproducible discovery steps and answers to the 1.2.0 port's review questions, see [Codex verification](docs/codex-verification.md).
 
 ## Manual smoke tests
 

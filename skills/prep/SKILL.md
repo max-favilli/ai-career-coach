@@ -43,14 +43,14 @@ Career files live in the user's career workspace: resolve their paths relative t
 ### Step 2: Load context
 
 1. `encyclopedia/career-encyclopedia.md`. If missing, tell the user to run `/setup` first.
-2. The role's analysis in `jd-analysis/`. If several could match, ask which (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat). If there is none, ask for the posting and run `/jd` first: prep without a qualification table is guesswork.
+2. The role's analysis in `jd-analysis/`. If several could match, ask which (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat). If there is none, ask for the posting and run `/jd` first: prep without a qualification table is guesswork.
 3. **What they have**: the Live row in `pipeline.md` (or `jd-log.md`): which CV file was sent, the form answers, any figure already stated. Read that exact CV: the interviewer will quote it, and nothing said on the call may contradict it.
 4. Earlier files for the same company in `interviews/` (previous rounds, "CALL HELD" sections): facts learned, corrections owed.
 5. If present: `interviews/speaking-playbook.md` and `cv-checklist.md`. Both are optional files of the user's own; no command creates them, so skip them without comment when they are absent. Also any standing rules in `CLAUDE.md`, or `AGENTS.md` in Codex (claims never to make).
 
 ### Step 3: Ask only what you cannot find
 
-One question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat), and only if the invitation or the records do not say:
+One question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat), and only if the invitation or the records do not say:
 - Who is the interviewer, and what is their role? (recruiter or talent partner / hiring manager / future peer / executive or founder)
 - When, how long, which channel (video, phone, on site)? The date of the call goes into the file name (Step 5).
 - Has anything changed since the application (another offer, a new constraint)?

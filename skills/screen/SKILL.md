@@ -27,7 +27,7 @@ Before the first request, say this in two or three lines (once per batch, no que
 
 If the user prefers to paste, take the pasted text through `/jd` (one posting) or screen it from the paste, and skip the scraper.
 
-Then run the bundled scraper. If the workspace has its own copy at `scraper/linkedin_jd_scraper.py` (`/hunt` puts one there), use that. Otherwise use the script in the installed plugin, at `../../scraper/linkedin_jd_scraper.py` relative to this skill's directory; do not assume the plugin is installed in the career workspace. If it is at neither place, locate it with Glob. Call it by its absolute path, with an absolute output directory inside the career workspace, each path and URL quoted as its own shell argument:
+Then run the bundled scraper. If the workspace has its own copy at `scraper/linkedin_jd_scraper.py` (`/hunt` puts one there), use that. Otherwise use the script in the installed plugin, at `../../scraper/linkedin_jd_scraper.py` relative to this skill's directory; do not assume the plugin is installed in the career workspace. If it is at neither place, locate it with an available file-search tool, such as Glob or `rg --files`. Call it by its absolute path, with an absolute output directory inside the career workspace, each path and URL quoted as its own shell argument:
 
 ```
 python -X utf8 "<absolute-path-to>/linkedin_jd_scraper.py" "<urls-file>" -o "<absolute-workspace-path>/scraper/out"

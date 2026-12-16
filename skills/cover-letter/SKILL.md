@@ -21,13 +21,13 @@ Career files live in the user's career workspace: resolve their paths relative t
 2. List JD analyses in `jd-analysis/`.
    - **If the user gave a company or role name** (as the command's argument, or in their words), match it against the file names and the headers of the analyses, ignoring case, partial matches allowed. One match: use it. Several matches: ask which, with only the matches as options. No match: say so, list what exists, and ask.
    - With no name: if only one exists, use it.
-   - If multiple exist, ask the user which one, with the available analyses as options (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat).
+   - If multiple exist, ask the user which one, with the available analyses as options (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat).
    - If none exist, tell the user to run `/jd` first.
 3. Read the selected JD analysis. If it still has open questions (a deferred or paused gap interview) that matter for the letter, ask them first, one at a time, as `/cv` does.
 
 ### Step 2: Determine the tone
 
-Ask the user ONE question and wait for the answer (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat):
+Ask the user ONE question and wait for the answer (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat):
 
 "What tone should the cover letter have?"
 - Options: "Direct and confident" / "Conversational and personal" / "Formal and professional" / "Short and punchy (3-4 sentences)"

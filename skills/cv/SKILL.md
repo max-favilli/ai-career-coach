@@ -21,10 +21,10 @@ Career files live in the user's career workspace: resolve their paths relative t
 2. List JD analyses in `jd-analysis/`.
    - **If the user gave a company or role name** (as the command's argument, or in their words: "write the CV for Northwind"), match it against the file names and the headers of the analyses, ignoring case, partial matches allowed. One match: use it. Several matches: ask which, with only the matches as options. No match: say so, list what exists, and ask.
    - With no name: if only one exists, use it.
-   - If multiple exist, ask the user which one, with the available analyses as options (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat).
+   - If multiple exist, ask the user which one, with the available analyses as options (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat).
    - If none exist, tell the user to run `/jd` first.
 3. Read the selected JD analysis. If it was a "Pass" recommendation, warn the user: "This JD was analyzed as a Pass. Are you sure you want to tailor a CV for it?"
-4. If the analysis has an `## Open questions (gap interview deferred)` section (it came from `/jd` batch mode), or records an interview the user paused with questions still open, ask those questions now, ONE at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat), before writing anything. Record the answers in the analysis file and the encyclopedia. A CV is never written around an unanswered question.
+4. If the analysis has an `## Open questions (gap interview deferred)` section (it came from `/jd` batch mode), or records an interview the user paused with questions still open, ask those questions now, ONE at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat), before writing anything. Record the answers in the analysis file and the encyclopedia. A CV is never written around an unanswered question.
 
 ### Step 2: Select the frame
 
@@ -124,13 +124,13 @@ Attempt PDF generation in this order:
 
 1. **Try `npx md-to-pdf`:**
    ```
-   npx md-to-pdf tailored-cvs/{Name}-cv-{company}-{role-short}.md --config-file none
+   npx md-to-pdf "tailored-cvs/{Name}-cv-{company}-{role-short}.md"
    ```
    This works cross-platform if Node.js is installed.
 
 2. **Try browser-based PDF (platform-dependent):**
    - **Windows:** `msedge --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="{output}" "file:///{input-html}"`
-   - **Mac:** `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="{output}" "file:///{input-html}"`
+   - **Mac:** `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="{output}" "file:///{input-html}"`
    - **Linux:** `google-chrome --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="{output}" "file:///{input-html}"` or `chromium --headless ...`
 
 3. **Fallback:** If all automated methods fail, tell the user: "PDF generation failed. Open the HTML file in your browser and press Ctrl+P / Cmd+P to save as PDF. The HTML is styled for clean printing."

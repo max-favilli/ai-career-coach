@@ -29,7 +29,7 @@ Read what the user asked and pick one:
 | "hunt status", "did it run?" | **Status** |
 | "are these still open?" | **Check open** |
 
-If `scraper/job_hunter.py` is missing from the workspace, locate the plugin's `scraper/` folder (under the `CLAUDE_PLUGIN_ROOT` environment variable when it is set; otherwise at `../../scraper/` relative to this skill's directory in the installed plugin; failing both, find `job_hunter.py` with Glob) and copy `job_hunter.py`, `linkedin_jd_scraper.py`, the `sources/` folder and `hunt-config.example.json` into the workspace's `scraper/` folder first. The script needs Python 3.9+ and `pip install requests beautifulsoup4`.
+If `scraper/job_hunter.py` is missing from the workspace, locate the plugin's `scraper/` folder (under the `CLAUDE_PLUGIN_ROOT` environment variable when it is set; otherwise at `../../scraper/` relative to this skill's directory in the installed plugin; failing both, find `job_hunter.py` with an available file-search tool, such as Glob or `rg --files`) and copy `job_hunter.py`, `linkedin_jd_scraper.py`, the `sources/` folder and `hunt-config.example.json` into the workspace's `scraper/` folder first. The script needs Python 3.9+ and `pip install requests beautifulsoup4`.
 
 ---
 
@@ -43,7 +43,7 @@ If `scraper/job_hunter.py` is missing from the workspace, locate the plugin's `s
 
 ### Step 2: Interview, one question at a time
 
-Ask through the host's question tool: in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat. ONE question at a time, 2–4 pre-baked options derived from the encyclopedia, never a batch. Propose, let the user correct.
+Ask through the host's question tool: in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat. ONE question at a time, 2–4 pre-baked options derived from the encyclopedia (fewer if the host's input tool requires it), never a batch. Propose, let the user correct.
 
 1. **Target titles and level.** Derive 6–12 search titles from the encyclopedia's career aspirations and recent roles, grouped into one to three categories (for example "A: the role you want", "B: an acceptable bridge"). Show them and ask: "These are the titles I would search for. Right?" (Options: "Yes" / "Add or remove some" / "Start over"). The level words become `title_require`; the field words become `title_domain_require`.
 2. **Titles to refuse.** Offer the usual look-alikes for this profile (junior and intern titles, the same level in another function such as sales or finance, anything the encyclopedia records as unwanted). These become `title_skip`.

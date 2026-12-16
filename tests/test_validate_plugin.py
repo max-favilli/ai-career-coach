@@ -1,6 +1,7 @@
 """Package failure cases; these tests do not evaluate the skills' prose or behavior."""
 
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -125,7 +126,12 @@ class PluginValidationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as outside:
             target = Path(outside) / "logo.png"
             target.write_bytes(b"fixture")
-            (self.root / "logo.png").symlink_to(target)
+            try:
+                (self.root / "logo.png").symlink_to(target)
+            except OSError as error:
+                if sys.platform == "win32" and getattr(error, "winerror", None) == 1314:
+                    self.skipTest("Windows requires symlink privileges or Developer Mode")
+                raise
             self.codex["interface"]["logo"] = "./logo.png"
             self.write_json(".codex-plugin/plugin.json", self.codex)
             with self.assertRaisesRegex(ValidationError, "escapes"):

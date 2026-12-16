@@ -77,7 +77,7 @@ If the user asks "what's my status" or "overview", add the workspace overview: e
 ### "X applied"
 
 1. Find the Queue row. If there is none, check `jd-log.md` and `jd-analysis/` and build the Live row from there.
-2. Ask what was submitted, ONE question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool when available; otherwise ask directly in chat), skipping what the user already said:
+2. Ask what was submitted, ONE question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat), skipping what the user already said:
    - Which channel? (company portal / the job board's own form / email to a person / through a recruiter)
    - Which CV file went out? (default: the row's Tailored CV)
    - Was a salary figure asked, and what was entered? Any other form answers worth remembering (notice period, location, right to work, free-text questions)?
