@@ -1,0 +1,4 @@
+interface:
+  display_name: "Automated Job Hunt"
+  short_description: "Set up and run a daily search for new postings"
+  default_prompt: "Use $ai-career-coach:hunt to set up my automated job hunt."

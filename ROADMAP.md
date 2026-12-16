@@ -11,7 +11,7 @@
 - [x] CLAUDE.md template with behavioral instructions (interactive questions, table scoring)
 - [x] JD log tracking (`jd-log.md`)
 - [x] Cross-platform PDF generation (npx md-to-pdf → browser headless → manual fallback)
-- [x] `.claude/settings.json` with permission allowlist
+- [x] PDF conversion support (execution permissions are managed by the host)
 - [x] `.claude-plugin/plugin.json` — plugin metadata with schema, validated
 - [x] Plugin directory structure (`skills/` at root with YAML frontmatter)
 - [x] Root `SKILL.md` with plugin overview
@@ -20,6 +20,20 @@
 - [x] ROADMAP.md
 - [x] Git repo initialized
 - [x] Published to GitHub (`max-favilli/ai-career-coach`)
+
+## Codex support (v1.2.0, contributed by Mazen Alsenih)
+
+- [x] Integrate upstream LinkedIn scraper, batch screening, and qualification-by-qualification JD matching
+- [x] Add `.codex-plugin/plugin.json` alongside the original Claude package
+- [x] Share all twelve skills between hosts, with Codex discovery metadata (the five added in 1.1.0 included: hunt, brief, pipeline, prep, rehearse)
+- [x] Use host-appropriate invocation and interactive questions
+- [x] Preserve existing workspace instructions with managed `AGENTS.md` / `CLAUDE.md` sections
+- [x] Resolve bundled scraper paths from the installed plugin and write output to the user workspace
+- [x] Document installation, updates, optional dependencies, and privacy for both hosts
+- [x] Run package validation and host discovery checks (Codex CLI 0.171.0; Claude Code 2.1.143; done for the seven skills of 1.0.0)
+- [x] CI: package validation and the hunt script's unit tests on every push and pull request
+- [ ] Repeat the host discovery check in Codex with all twelve skills
+- [ ] Complete the manual smoke tests in `CONTRIBUTING.md` in both hosts
 
 ## Phase 2: Testing & Polish
 
@@ -46,7 +60,7 @@
 - [x] Outcome tracking — the Live and Closed tables of `pipeline.md` (v1.1.0)
 - [ ] Encyclopedia: technology skills auto-suggest from parsed CVs
 - [ ] Dimensions: pre-built dimension sets for common profiles (engineer, director, product manager)
-- [x] `marketplace.json` for self-hosted marketplace distribution (`.claude-plugin/marketplace.json`)
+- [x] `marketplace.json` for self-hosted marketplace distribution (`.claude-plugin/marketplace.json`, also read by Codex)
 
 ## Phase 3b: Job hunt, pipeline and interview prep (v1.1.0)
 

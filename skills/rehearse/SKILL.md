@@ -14,18 +14,22 @@ Two things this drill is for, and one it is not:
 
 **Honesty rule:** never coach a claim the encyclopedia does not support. When an answer over-claims, the feedback says so and offers the true version, even if the true version is weaker.
 
+## Workspace and invocation
+
+Career files live in the user's career workspace: resolve their paths relative to it, never to the installed plugin directory. The commands this skill names in their short form (`/jd`, `/cv`, `/setup` and the others) are this plugin's skills: they can be invoked as `/ai-career-coach:skill-name` in Claude Code and `$ai-career-coach:skill-name` in Codex; natural-language requests also work.
+
 ## Instructions
 
 ### Step 1: Load the material
 
-1. The prep file in `interviews/` for this company and stage. If several exist, ask which (AskUserQuestion). If none exists, say that `/prep` should run first; offer a generic rehearsal from the JD analysis only if the user insists.
+1. The prep file in `interviews/` for this company and stage. If several exist, ask which (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat). If none exists, say that `/prep` should run first; offer a generic rehearsal from the JD analysis only if the user insists.
 2. `encyclopedia/career-encyclopedia.md`: the reference for every factual check.
 3. The role's analysis in `jd-analysis/` (the qualification table: Adjacent and Miss rows are where the probes come from) and the CV that was sent.
 4. Any earlier `## REHEARSAL` sections in the prep file: start with the answers that were marked "drill again".
 
 ### Step 2: Set the session
 
-Ask, one question at a time with AskUserQuestion:
+Ask, one question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat):
 
 1. **Who am I playing?** Default to the interviewer named in the prep file. (Options: the named interviewer / a recruiter or talent partner / the hiring manager / an executive or founder / a sceptical future peer.)
 2. **How hard?** (Options: "Warm-up: the expected questions, friendly" / "Realistic: follow-ups and one curveball" / "Hostile: interruptions, doubt, the questions I hope they don't ask".)

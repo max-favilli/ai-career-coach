@@ -7,17 +7,21 @@ description: "Add new career content to your encyclopedia. Paste a CV, LinkedIn 
 
 Add new career content to the encyclopedia. Accepts pasted text (CV, LinkedIn export, career summary, interview notes) and integrates it through an interactive interview.
 
+## Workspace and invocation
+
+Career files live in the user's career workspace: resolve their paths relative to it, never to the installed plugin directory. The commands this skill names in their short form (`/jd`, `/cv`, `/setup` and the others) are this plugin's skills: they can be invoked as `/ai-career-coach:skill-name` in Claude Code and `$ai-career-coach:skill-name` in Codex; natural-language requests also work.
+
 ## Instructions
 
 ### Step 1: Check encyclopedia exists
 
-Read `encyclopedia/career-encyclopedia.md`. If it's missing, tell the user to run `/setup` first and stop.
+Read `encyclopedia/career-encyclopedia.md`. If it's missing or empty, tell the user to run `/setup` first and stop.
 
 ### Step 2: Accept content
 
 The user may provide content as:
-- `$ARGUMENTS` — text pasted directly after the command
-- A file path to read
+- Text pasted directly after the command or in the current message
+- An attachment or a file path to read
 - Text in a follow-up message
 
 If no content is provided, ask: "What would you like to add to your encyclopedia?"
@@ -34,11 +38,11 @@ Parse the provided content and identify:
 
 ### Step 4: Interview to clarify
 
-For each piece of new information that needs clarification, ask ONE question at a time using AskUserQuestion:
+For each piece of new information that needs clarification, ask ONE question at a time and wait for the answer (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat):
 
 - Ambiguous dates: "You mentioned working at {company}. When approximately did you start and leave?"
 - Skill proficiency: "You mention {technology}. What's your proficiency level?"
-  - Options: "Deep, hands-on" / "Working knowledge" / "Oversight/strategic only" / "Historical, not current"
+  - Options: "Deep, hands-on" / "Working knowledge" / "Oversight/strategic only" / "Historical, not current" (if the host's input tool offers fewer choices, ask about current versus historical use as a separate question)
 - Contradictions: "Your encyclopedia says {X} but this content says {Y}. Which is correct?"
 - Missing context: "What was your team size at {company}?" / "What was the business outcome?"
 
@@ -46,7 +50,7 @@ For each piece of new information that needs clarification, ask ONE question at 
 
 - Add new information in the correct chronological position
 - Maintain the existing structure and section headers
-- Mark any unverified items with `[UNVERIFIED]` — the user can confirm and remove the tag later
+- Treat the user's direct, unambiguous statements as confirmed. Mark inferred, contradictory or uncertain items with `[UNVERIFIED]` — the user can confirm and remove the tag later
 - Do NOT duplicate information that already exists
 - Do NOT add ephemeral details (current conversation context, task lists)
 - Update the "Last updated" date

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Morning Briefing"
+  short_description: "Triage what the job hunt found into decisions"
+  default_prompt: "Use $ai-career-coach:brief to brief me on what the job hunt found today."

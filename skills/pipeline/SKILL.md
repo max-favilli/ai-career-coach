@@ -11,7 +11,11 @@ description: "Show and maintain pipeline.md, the one file that tracks every job 
 - **Never apply and never contact anyone on the user's behalf.** "X applied" is the user reporting what they did.
 - **The user must always know exactly what each company received.** Every application row records the CV file, the form answers and any figure stated.
 - **`pipeline.md` is irreplaceable working data.** Change it by small, located edits written through a temp file and moved into place. Never regenerate it from memory, never reorder a table the user did not ask you to reorder (except: the Queue stays sorted by score).
-- If the workspace's `CLAUDE.md` says the queue lives in another file or that `pipeline.md` has its own layout, follow that and do not restructure.
+- If the workspace's `CLAUDE.md` (`AGENTS.md` in Codex) says the queue lives in another file or that `pipeline.md` has its own layout, follow that and do not restructure.
+
+## Workspace and invocation
+
+Career files live in the user's career workspace: resolve their paths relative to it, never to the installed plugin directory. The commands this skill names in their short form (`/jd`, `/cv`, `/setup` and the others) are this plugin's skills: they can be invoked as `/ai-career-coach:skill-name` in Claude Code and `$ai-career-coach:skill-name` in Codex; natural-language requests also work.
 
 ## The file
 
@@ -73,7 +77,7 @@ If the user asks "what's my status" or "overview", add the workspace overview: e
 ### "X applied"
 
 1. Find the Queue row. If there is none, check `jd-log.md` and `jd-analysis/` and build the Live row from there.
-2. Ask what was submitted, ONE question at a time with AskUserQuestion, skipping what the user already said:
+2. Ask what was submitted, ONE question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat), skipping what the user already said:
    - Which channel? (company portal / the job board's own form / email to a person / through a recruiter)
    - Which CV file went out? (default: the row's Tailored CV)
    - Was a salary figure asked, and what was entered? Any other form answers worth remembering (notice period, location, right to work, free-text questions)?

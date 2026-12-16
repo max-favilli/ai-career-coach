@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mock Interview"
+  short_description: "Rehearse your interview answers with feedback"
+  default_prompt: "Use $ai-career-coach:rehearse to rehearse my interview with me."
