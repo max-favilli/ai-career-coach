@@ -4,6 +4,13 @@ All notable changes to AI Career Coach are recorded in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are the ones in `.claude-plugin/plugin.json`. For what each command does and how to use it, see [COMMANDS.md](COMMANDS.md).
 
+## [Unreleased]
+
+### Changed
+
+- `/prep`: the preparation document now has a block "If they name a priority I have not prepared" under ONE THEME. It holds the instruction to answer to the priorities the interviewer names before anything prepared, a bridge sentence, and a table of your nearest evidence by business function with its limits. Two rules join the speaking method: their stated priorities outrank the prepared order, and never discount your own evidence aloud. The call record gains "Priorities they named", with whether each one was answered.
+- `/rehearse`: the mock interviewer names a priority inside a question at least once per session, the feedback checks whether the answer went there first, and discounting your own evidence ("this may not be relevant") is flagged.
+
 ## [1.1.0] - 2026-12-14
 
 This release moves the start of the workflow one step earlier (the plugin can now find postings for you) and its end two steps later (it tracks every application and prepares you for the interview). It still never applies to a job and never contacts anyone.
