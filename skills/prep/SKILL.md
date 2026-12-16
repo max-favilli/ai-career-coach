@@ -30,6 +30,8 @@ Career files live in the user's career workspace: resolve their paths relative t
 6. **Concede the true and obvious, then be boring.** When a weakness is real (a title gained recently, a missing degree, no experience of the industry), say it plainly in one line, add the one fact that matters, and stop. Denial or a long defence invites the probe; a calm concession ends it.
 7. **Answer "yes" questions instantly.** A pause before "yes" is heard as reluctance. For hard questions, put the pause after a short acknowledgement, never before it.
 8. **Prepare the shape, not a script.** Answers that sound memorised impress nobody. The document is for building and rehearsing the shape aloud; it is closed before the call.
+9. **Their stated priorities outrank the prepared order.** Interviewers often say on the call what the posting left out: what the seat must fix first, sometimes as an aside inside a question ("we are mostly focused on X and Y, so pick your examples accordingly"). From that moment the next answer goes there: the nearest evidence, in their words, opened with a spoken bridge ("The closest thing I have done to that is..."). The nearest evidence beats the best story.
+10. **Never discount your own evidence aloud.** "This is probably not interesting for you" tells the listener to stop listening. Say it in one sentence and let them decide.
 
 ## Instructions
 
@@ -72,6 +74,10 @@ Save to `interviews/{company}-{stage}-prep-{YYYY-MM-DD}.md` (stage: `screen`, `h
 - a *peer* checks whether you will make their life easier or harder;
 - an *executive or founder* checks judgement, and whether they would trust you with the thing they care most about.
 Then the **ONE THEME** sentence, and the **translation pass**: a list of the company's own phrases to use, and any slogan not to quote back.
+Then a block **"If they name a priority I have not prepared"**:
+- the instruction: write down the two or three things they say the seat must fix first; from then on answer to those before anything prepared;
+- the bridge sentence, written out: "The closest thing I have done to that is...";
+- a short table `If they name... | Nearest evidence (say it) | Limit`, organised **by business function or problem, not by project**: the functions this company's site, news and posting suggest (for example product development, planning, finance, sales and customers, operations, people, cost). One or two spoken lines per row from the encyclopedia, each with its claim ceiling. Where the encyclopedia holds nothing close, write the honest row ("nothing close; the nearest is...") instead of leaving it out: a gap prepared is an answer, a gap discovered live is a silence.
 
 **1. Opening, "tell me about yourself"** (45–60 seconds, speech layout). Three chapters, the longest and most relevant last, ending on why this posting. Then "(Stop. Let them ask.)".
 
@@ -120,6 +126,7 @@ When the user provides a transcript or notes:
 2. Append to the prep file a section `## CALL HELD {date}` (the date of the call) with:
    - **Outcome** in two lines, and the next step with its date and the name and role of the next interviewer.
    - **What they said**: every new fact the posting did not contain (reporting line, team, scope, band, timeline, process).
+   - **Priorities they named**: each thing the interviewer said the seat must fix or that they are "mostly focused on", quoted, and for each whether the user answered it with evidence, touched it in a sentence, or told the prepared story instead. A named priority that went unanswered is the first thing to repair in the next round.
    - **What the user said**: the claims and figures now on record with this company, each checked against the encyclopedia. Flag any statement the encyclopedia does not support or records differently: it must be corrected or kept consistent in the next round.
    - **Lessons**: what went against the prep or the user's standing rules, stated plainly and without scolding, each with the better line for next time.
    - **Did not come up**: prepared topics to keep ready.

@@ -50,6 +50,8 @@ Stay in the interviewer's voice for the questions, and step out of it, clearly m
 6. One curveball the prep did not cover, drawn from the posting or the CV.
 7. "Do you have questions for me?"
 
+**Name a priority inside a question, at least once per session**, the way real interviewers do: "...and to help you pick, our first initiatives are X and Y." Take X and Y from the prep file's "If they name a priority" table; at "realistic" and above, use one the table does not cover. The test is whether the user drops the prepared order and answers to it.
+
 **After each answer**, give feedback in this fixed, short form:
 
 - **Theme**: did the ONE THEME of the prep file land or get nearer? One line.
@@ -58,9 +60,10 @@ Stay in the interviewer's voice for the questions, and step out of it, clearly m
 - **Never-say hits**: anything on the prep file's never-say list, quoted.
 - **Unsupported claims**: anything the encyclopedia does not support or records differently (a number, a title, a tool, "I led" where the record says "my team did"). Quote it and give the true version.
 - **Their words**: one place where the company's own vocabulary from the translation pass would have landed better.
+- **Their priority**: when the question named a priority, did the answer go there first, with the nearest evidence? If the user told the prepared story instead, say so and give the bridge: "The closest thing I have done to that is...".
 - **Tighter version**: the same answer in speech layout (one sentence per line, `|` short pause, `||` long pause, **bold** for the stressed word), built from the user's own words, not from the prep file's.
 
-Keep the feedback to what would change the outcome: three or four points, not all seven every time. Praise what worked in one line, specifically.
+Keep the feedback to what would change the outcome: three or four points, not all eight every time. Praise what worked in one line, specifically.
 
 **Then the probe.** Ask the natural follow-up a real interviewer would ask after that answer: the doubt it raised, the detail it skipped, "who decided that?", "what went wrong?", "and what was your part?". At "hostile", interrupt long answers at the 40-second mark: "Sorry, let me stop you there. In one sentence?"
 
@@ -69,6 +72,7 @@ Keep the feedback to what would change the outcome: three or four points, not al
 - **The salary band**: if the user reacts to a disclosed band with relief or surprise, or names a lower figure, stop the scene and replay it. The line is "that works", then silence.
 - **A real weakness**: the right answer concedes it in one line, adds the one fact that matters, and stops. If the user defends for thirty seconds, show them the concession version.
 - **Volunteered information**: family, other processes, criticism of an employer, constraints nobody asked about. Flag each one.
+- **Discounted evidence**: "this may not be relevant", "maybe not so interesting for you". Flag it: the evidence is stated in one sentence and the interviewer decides.
 
 ### Step 4: The compression drill (when length is the problem)
 

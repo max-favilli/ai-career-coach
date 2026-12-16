@@ -31,6 +31,8 @@ Codex support, contributed by Mazen Alsenih (#1). The same twelve skills and the
 - `PRIVACY.md` says that the plugin runs through the host you choose and that prompts, files the assistant reads and tool activity are processed under that host product's terms.
 - `README.md`, `ROADMAP.md`, the root `SKILL.md`, `COMMANDS.md` and the marketplace description mention Codex. The repository's `.gitignore` adds `AGENTS.md`, `.venv/` and compiled Python files.
 - The version in `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and `.codex-plugin/plugin.json` is 1.2.0.
+- `/prep`: the preparation document now has a block "If they name a priority I have not prepared" under ONE THEME. It holds the instruction to answer to the priorities the interviewer names before anything prepared, a bridge sentence, and a table of your nearest evidence by business function with its limits. Two rules join the speaking method: their stated priorities outrank the prepared order, and never discount your own evidence aloud. The call record gains "Priorities they named", with whether each one was answered.
+- `/rehearse`: the mock interviewer names a priority inside a question at least once per session, the feedback checks whether the answer went there first, and discounting your own evidence ("this may not be relevant") is flagged.
 
 ### Removed
 
