@@ -497,7 +497,7 @@ class CheckOpen(Hermetic):
         """check_open over TABLE with both sources faked. Returns (printed text, LinkedIn ids requested)."""
         asked = []
         self.patch(jh.li_src, "check_open", lambda job_id, session: (asked.append(job_id), "closed")[1])
-        self.patch(jh.ats_src, "check_open", lambda url, session=None: "open")
+        self.patch(jh.ats_src, "check_open", lambda url, session=None, label=None: "open")
         if not os.path.exists(self.queue):
             spit(self.queue, self.TABLE + "\n")
         c = cfg(sources={"linkedin": {"enabled": linkedin_enabled}, "ats": {"companies": []}})
@@ -556,7 +556,7 @@ class CheckOpenLock(Hermetic):
     def check(self, **kw):
         asked = []
         self.patch(jh.li_src, "check_open", lambda job_id, session: (asked.append(job_id), "closed")[1])
-        self.patch(jh.ats_src, "check_open", lambda url, session=None: (asked.append(url), "open")[1])
+        self.patch(jh.ats_src, "check_open", lambda url, session=None, label=None: (asked.append(url), "open")[1])
         spit(self.queue, self.TABLE + "\n")
         c = cfg(sources={"linkedin": {"enabled": True}, "ats": {"companies": []}})
         out = io.StringIO()
@@ -881,6 +881,20 @@ class Config(Hermetic):
         self.assertFalse(raw["sources"]["linkedin"]["enabled"])
         self.assertTrue(any(co.get("region") == "eu" for co in raw["sources"]["ats"]["companies"]),
                         "the example shows an EU-hosted Lever board")
+        self.assertEqual(sorted({co["ats"] for co in raw["sources"]["ats"]["companies"]}), sorted(ats.ADAPTERS),
+                         "the example shows one entry for every supported system")
+        self.assertTrue(any("." in co["board"] for co in raw["sources"]["ats"]["companies"] if co["ats"] == "teamtailor"),
+                        "and a Teamtailor career site on the company's own domain")
+        for co in raw["sources"]["ats"]["companies"]:
+            if co["ats"] == "personio":
+                ats.personio_base(co["board"])
+            if co["ats"] == "teamtailor":
+                ats.teamtailor_base(co["board"])
+        self.assertTrue(raw["location_rules"][0]["only_if_all_locations_match"], "the example shows the option")
+        c = jh.apply_defaults(self.example())
+        self.assertIsNone(jh.detail_filter({"description": ENGLISH, "location": "Portugal; Spain; United States"}, c))
+        self.assertEqual(jh.detail_filter({"description": ENGLISH, "location": "Austin, Texas, United States"}, c),
+                         "us-without-salary-and-sponsorship")
 
     def test_prompt_is_generic_and_carries_the_criteria(self):
         prompt = jh.build_prompt([{"job_id": "1", "url": "u", "title": "T", "description": "D"}], cfg())
@@ -1564,6 +1578,383 @@ class DryRun(Hermetic):
         jh.save_seen({"b1": {"day": today, "status": "candidate", "company": "Example", "title": "T"}})
         self.assertIn("1 saved posting of the last 7 days has no verdict yet (--screen-only screens it)",
                       self.report(cfg(), self.DAY))
+
+# --------------------------------------------------------------------------- #
+# Personio and Teamtailor career sites, the board probe, rules about every place
+# --------------------------------------------------------------------------- #
+PERSONIO_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<workzag-jobs>
+<position>
+    <id>1001</id>
+    <subcompany>Example Company GmbH</subcompany>
+    <office>Lyon</office>
+    <additionalOffices><office>Porto</office><office>Lyon</office></additionalOffices>
+    <department>Operations</department>
+    <name>Head of Operations</name>
+    <jobDescriptions>
+        <jobDescription><name>Your role</name><value><![CDATA[<p>Build the <strong>team</strong>.</p><ul><li>Hire</li><li>Plan</li></ul>]]></value></jobDescription>
+        <jobDescription><name>What you bring</name><value><![CDATA[<p>Ten years of practice. Café culture welcome.</p>]]></value></jobDescription>
+    </jobDescriptions>
+    <createdAt>2026-01-15T09:30:00+00:00</createdAt>
+</position>
+<position><id></id><name>No id, ignored</name></position>
+<position><id>1002</id><office>Porto</office><name>Operations Analyst</name></position>
+</workzag-jobs>
+""".encode("utf-8")
+
+
+def tt_item(n, title="Head of Operations", city="Lyon", country="France", mode="hybrid", host="careers.example.com"):
+    return (f"<item><title>{title}</title><description>&lt;p&gt;Build the &lt;strong&gt;team&lt;/strong&gt;.&lt;/p&gt;</description>"
+            f"<pubDate>Thu, 15 Jan 2026 09:13:51 +0100</pubDate><link>https://{host}/jobs/{n}-head-of-operations</link>"
+            f"<remoteStatus>{mode}</remoteStatus><guid>g-{n}</guid><tt:locations><tt:location><tt:name>{city}</tt:name>"
+            f"<tt:city>{city}</tt:city><tt:country>{country}</tt:country></tt:location></tt:locations></item>")
+
+
+def tt_feed(items, title="Example Company"):
+    return ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:tt="https://teamtailor.com/locations">'
+            f"<channel><title>{title}</title><link>https://careers.example.com/jobs</link>{''.join(items)}</channel></rss>"
+            ).encode("utf-8")
+
+
+class CareerSiteFeeds(Hermetic):
+    """The two systems whose board is the company's own career site."""
+
+    def serve(self, feeds, robots=""):
+        """Replace the network: `feeds` maps a URL to its body (bytes), or is called with the URL."""
+        asked = []
+
+        def _get_bytes(url, session=None):
+            asked.append(url)
+            body = feeds(url) if callable(feeds) else feeds.get(url)
+            if body is None:
+                raise AssertionError("unexpected request " + url)
+            return body
+        self.patch(ats, "_get_bytes", _get_bytes)
+        self.patch(ats, "_get_robots", lambda base, session=None: robots)
+        return asked
+
+    def test_personio_feed(self):
+        asked = self.serve({"https://example.jobs.personio.de/xml?language=en": PERSONIO_XML})
+        jobs = ats.list_jobs({"ats": "personio", "board": "Example"})
+        self.assertEqual(asked, ["https://example.jobs.personio.de/xml?language=en"], "one request, texts included")
+        self.assertEqual([j["job_id"] for j in jobs], ["ps-example-1001", "ps-example-1002"])
+        first = jobs[0]
+        self.assertEqual((first["title"], first["location"], first["company"], first["date"]),
+                         ("Head of Operations", "Lyon · Porto", "Example Company GmbH", "2026-01-15"))
+        self.assertEqual(first["url"], "https://example.jobs.personio.de/job/1001?language=en")
+        self.assertEqual(first["description"],
+                         "Your role\nBuild the team.\n\n- Hire\n- Plan\n\nWhat you bring\nTen years of practice. Café culture welcome.")
+        self.assertFalse(ats.needs_detail(first))
+        self.assertEqual(jobs[1]["company"], "example", "no name in the feed: the board name stands in")
+
+    def test_personio_language_and_display_name(self):
+        asked = self.serve({"https://example.jobs.personio.de/xml?language=de": PERSONIO_XML})
+        jobs = ats.list_jobs({"ats": "personio", "board": "example", "language": "DE", "name": "Example"})
+        self.assertEqual(asked, ["https://example.jobs.personio.de/xml?language=de"])
+        self.assertEqual(jobs[0]["company"], "Example")
+        self.assertTrue(jobs[0]["url"].endswith("/job/1001?language=de"))
+
+    def test_bad_board_names_never_reach_the_network(self):
+        asked = self.serve({})
+        for entry in ({"ats": "personio", "board": "example.com/x"}, {"ats": "personio", "board": ""},
+                      {"ats": "personio", "board": "example", "language": "en&x=1"},
+                      {"ats": "teamtailor", "board": "careers.example.com/jobs"}, {"ats": "teamtailor", "board": "a b"}):
+            with self.assertRaises(ValueError, msg=str(entry)):
+                ats.list_jobs(entry)
+        self.assertEqual(asked, [])
+
+    def test_a_feed_with_a_document_type_is_refused(self):
+        evil = b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><workzag-jobs><position><id>1</id></position></workzag-jobs>'
+        self.serve({"https://example.jobs.personio.de/xml?language=en": evil})
+        with self.assertRaises(ValueError):
+            ats.list_jobs({"ats": "personio", "board": "example"})
+
+    def test_teamtailor_feed_on_the_vendor_address(self):
+        url = "https://example.teamtailor.com/jobs.rss?per_page=100&offset=0"
+        asked = self.serve({url: tt_feed([tt_item(7001, host="example.teamtailor.com"),
+                                          tt_item(7002, "Operations Analyst", "Porto", "Portugal", "fully",
+                                                  host="example.teamtailor.com"),
+                                          tt_item(7001, host="example.teamtailor.com")])})
+        jobs = ats.list_jobs({"ats": "teamtailor", "board": "Example"})
+        self.assertEqual(asked, [url], "a small board costs one request")
+        self.assertEqual([j["job_id"] for j in jobs], ["tt-example-7001", "tt-example-7002"], "a repeated item counts once")
+        self.assertEqual((jobs[0]["title"], jobs[0]["location"], jobs[0]["company"], jobs[0]["date"]),
+                         ("Head of Operations", "Lyon, France (hybrid)", "Example Company", "2026-01-15"))
+        self.assertEqual(jobs[1]["location"], "Porto, Portugal (remote)")
+        self.assertEqual(jobs[0]["description"], "Build the team.")
+        self.assertEqual(jobs[0]["url"], "https://example.teamtailor.com/jobs/7001-head-of-operations")
+
+    def test_teamtailor_feed_on_the_companys_own_host_and_pages(self):
+        base = "https://careers.example.com/jobs.rss?per_page=100&offset="
+        pages = {base + "0": tt_feed([tt_item(n) for n in range(1, 101)]),
+                 base + "100": tt_feed([tt_item(n) for n in range(101, 131)])}
+        asked = self.serve(pages)
+        jobs = ats.list_jobs({"ats": "teamtailor", "board": "careers.example.com", "name": "Example"})
+        self.assertEqual(asked, [base + "0", base + "100"], "a full page means there may be another")
+        self.assertEqual(len(jobs), 130)
+        self.assertEqual(jobs[0]["job_id"], "tt-careers.example.com-1")
+        self.assertEqual(jobs[0]["company"], "Example")
+
+    def test_a_feed_that_repeats_itself_does_not_loop(self):
+        asked = self.serve(lambda url: tt_feed([tt_item(n) for n in range(1, 101)]))
+        self.assertEqual(len(ats.list_jobs({"ats": "teamtailor", "board": "example"})), 100)
+        self.assertEqual(len(asked), 2, "the second page brought nothing new, so reading stops")
+
+    def test_a_site_that_refuses_ai_input_is_not_read(self):
+        asked = self.serve({}, robots="User-Agent: *\nDisallow: /app/\nContent-Signal: search=yes, ai-train=no, ai-input=no\n")
+        for entry in ({"ats": "teamtailor", "board": "example"}, {"ats": "personio", "board": "example"}):
+            with self.assertRaises(ats.BoardRefused) as stop:
+                ats.list_jobs(entry)
+            self.assertIn("ai-input=no", str(stop.exception))
+        self.assertEqual(asked, [], "the feed is not requested")
+
+    def test_reading_the_content_signal(self):
+        self.assertTrue(ats.ai_input_refused("content-signal: ai-input = NO"))
+        self.assertFalse(ats.ai_input_refused("Content-Signal: search=yes, ai-train=no, ai-input=yes"))
+        self.assertFalse(ats.ai_input_refused("Content-Signal: ai-train=no"), "training is another matter")
+        self.assertFalse(ats.ai_input_refused("# ai-input=no\nUser-Agent: *\nAllow: /"), "only the Content-Signal line counts")
+        self.assertFalse(ats.ai_input_refused(""))
+        self.assertFalse(ats.ai_input_refused(None))
+
+    def test_a_refused_board_is_logged_and_the_run_goes_on(self):
+        self.serve({"https://fine.jobs.personio.de/xml?language=en": PERSONIO_XML})
+        self.patch(ats, "_get_robots",
+                   lambda base, session=None: "Content-Signal: ai-input=no" if "refusing" in base else "")
+        c = cfg(sources={"linkedin": {"enabled": False}, "ats": {"companies": [
+            {"ats": "teamtailor", "board": "refusing", "name": "Refusing Example"},
+            {"ats": "personio", "board": "fine", "name": "Fine Example"}]}})
+        cards, stats = jh.collect_ats(c, None)
+        self.assertEqual(sorted(cards), ["ps-fine-1001", "ps-fine-1002"])
+        self.assertIn("'Refusing Example': FAILED", self.log_text())
+        self.assertIn("ai-input=no", self.log_text())
+        self.assertEqual([s[3] for s in stats], [0, 2])
+
+    def test_links_and_the_open_check(self):
+        self.assertEqual(ats.parse_url("https://example.jobs.personio.de/job/1001?language=en"), ("personio", "example", "1001"))
+        self.assertEqual(ats.parse_url("https://example.jobs.personio.com/job/1001"), ("personio", "example", "1001"))
+        self.assertEqual(ats.parse_url("https://example.teamtailor.com/jobs/7001-head-of-operations"),
+                         ("teamtailor", "example", "7001"))
+        own = "https://careers.example.com/jobs/7001-head-of-operations"
+        self.assertIsNone(ats.parse_url(own), "the link of a company's own host names no vendor")
+        self.assertEqual(ats.parse_url(own, "tt-careers.example.com-7001"), ("teamtailor", "careers.example.com", "7001"))
+        self.assertIsNone(ats.parse_url("https://careers.example.com/jobs/70019-x", "tt-careers.example.com-7001"),
+                          "the label must be the label of this link")
+        self.assertIsNone(ats.parse_url("https://other.example.org/jobs/7001-x", "tt-careers.example.com-7001"))
+        base = "https://careers.example.com/jobs.rss?per_page=100&offset=0"
+        asked = self.serve({base: tt_feed([tt_item(7001)]), "https://example.jobs.personio.de/xml?language=en": PERSONIO_XML})
+        cache = {}
+        self.assertEqual(ats.check_open(own, None, cache, label="tt-careers.example.com-7001"), "open")
+        self.assertEqual(ats.check_open("https://careers.example.com/jobs/7999-gone", None, cache,
+                                        label="tt-careers.example.com-7999"), "closed")
+        self.assertEqual(ats.check_open(own, None, cache), "unknown", "without its label the link cannot be placed")
+        self.assertEqual(ats.check_open("https://example.jobs.personio.de/job/1001?language=en", None, cache), "open")
+        self.assertEqual(ats.check_open("https://example.jobs.personio.de/job/9", None, cache), "closed")
+        self.assertEqual(asked, [base, "https://example.jobs.personio.de/xml?language=en"], "one request per board")
+
+    def test_queue_rows_of_an_own_host_board_are_checked(self):
+        row = ("| **Example** | Head · Lyon | | why | new | /jd | "
+               "[tt-careers.example.com-7001](https://careers.example.com/jobs/7001-head-of-operations) | |")
+        self.assertEqual([(lbl, kind) for _, lbl, _, kind in jh.queue_links(row)],
+                         [("tt-careers.example.com-7001", "teamtailor")])
+
+    def test_ashby_places_are_separated_one_way(self):
+        self.patch(ats, "_get", lambda url, session=None: {"jobs": [
+            {"id": "7458d4e9-da2e-47bd-98cb-adfda43d42b2", "title": "Head of Operations", "location": "Lisbon",
+             "secondaryLocations": [{"location": "London"}, {"location": "Madrid"}], "descriptionPlain": "Build."},
+            {"id": "8458d4e9-da2e-47bd-98cb-adfda43d42b2", "title": "Analyst", "location": "Lyon", "descriptionPlain": "Do."}]})
+        jobs = ats.list_jobs({"ats": "ashby", "board": "Example"})
+        self.assertEqual([j["location"] for j in jobs], ["Lisbon · London · Madrid", "Lyon"])
+
+
+class EveryPlaceRule(Hermetic):
+    """A location rule with only_if_all_locations_match fires only when the posting is open nowhere else."""
+    RULE = {"match": r"united kingdom|\buk\b|england|scotland|wales|london|manchester|reading|belfast",
+            "require_phrase": "sponsor", "reason": "uk-without-sponsorship"}
+    STRICT = dict(RULE, only_if_all_locations_match=True)
+
+    def verdict(self, rule, location):
+        return jh.detail_filter({"description": ENGLISH, "location": location}, cfg(location_rules=[rule]))
+
+    def test_a_posting_also_open_elsewhere_is_kept(self):
+        for location in ("Czechia; France; Germany; United Kingdom; United States", "Lisbon · London · Madrid",
+                         "Spain, Ireland, United Kingdom", "Remote - UK, Germany, France", "Berlin / London",
+                         "Remote Europe; United Kingdom", "Germany | United Kingdom"):
+            self.assertIsNone(self.verdict(self.STRICT, location), location)
+
+    def test_a_posting_only_in_the_rules_country_is_still_dropped(self):
+        for location in ("London, England, United Kingdom", "Reading, Berkshire, United Kingdom", "Remote - UK",
+                         "Belfast, Northern Ireland, United Kingdom", "London (Hybrid)", "London / Remote",
+                         "Manchester; London", "Remote, United Kingdom", "United Kingdom"):
+            self.assertEqual(self.verdict(self.STRICT, location), "uk-without-sponsorship", location)
+
+    def test_without_the_option_nothing_changes(self):
+        for location in ("Czechia; France; Germany; United Kingdom; United States", "London, England, United Kingdom"):
+            self.assertEqual(self.verdict(self.RULE, location), "uk-without-sponsorship", location)
+            self.assertEqual(self.verdict(dict(self.RULE, only_if_all_locations_match=False), location),
+                             "uk-without-sponsorship", location)
+        self.assertIsNone(self.verdict(self.RULE, "Lisbon, Portugal"))
+        self.assertIsNone(self.verdict(self.STRICT, "Lisbon, Portugal"))
+
+    def test_the_rest_of_the_rule_still_decides(self):
+        rec = {"description": ENGLISH + " Visa sponsorship available.", "location": "London, England, United Kingdom"}
+        self.assertIsNone(jh.detail_filter(rec, cfg(location_rules=[self.STRICT])))
+
+    def test_places(self):
+        self.assertEqual(jh.location_places("lyon, auvergne-rhône-alpes, france"), ["lyon, auvergne-rhône-alpes, france"])
+        self.assertEqual(jh.location_places("spain, ireland, united kingdom"), ["spain", "ireland", "united kingdom"])
+        self.assertEqual(jh.location_places("lisbon; berlin · madrid | porto / lyon\nrome"),
+                         ["lisbon", "berlin", "madrid", "porto", "lyon", "rome"])
+        self.assertEqual(jh.location_places("remote; hybrid; (remote)"), [], "words about how the work is done name no place")
+        self.assertEqual(jh.location_places("remote, germany"), ["remote, germany"])
+        self.assertEqual(jh.location_places("atlanta, georgia, united states"), ["atlanta, georgia, united states"],
+                         "a region that shares its name with a country does not split an address")
+        self.assertEqual(jh.location_places(""), [])
+        self.assertEqual(jh.location_places(None), [])
+
+    def test_a_list_of_cities_in_one_field_is_a_known_limit(self):
+        # "London, New York" cannot be told from "city, region" without a gazetteer: it stays one place.
+        self.assertEqual(self.verdict(self.STRICT, "London, New York"), "uk-without-sponsorship")
+
+    def test_the_dry_run_measures_the_option(self):
+        self.assertTrue(jh.location_rule_applies(self.RULE, "germany; united kingdom"))
+        self.assertFalse(jh.location_rule_applies(self.STRICT, "germany; united kingdom"))
+        self.assertFalse(jh.location_rule_applies(self.STRICT, "germany"))
+        self.assertTrue(jh.location_rule_applies(self.STRICT, "remote / hybrid / london"))
+
+
+class BoardProbe(Hermetic):
+    JOB = {"job_id": "x", "title": "Head of Operations", "location": "Lyon, France", "company": "Example Company"}
+
+    def boards(self, known, refused=(), broken=()):
+        """Replace the career sites: `known` maps (system, board name, region) to a list of jobs."""
+        asked = []
+
+        class NotFound(Exception):
+            response = type("R", (), {"status_code": 404})()
+
+        def list_jobs(entry, session=None):
+            key = (entry["ats"], entry["board"], entry.get("region"))
+            asked.append(key)
+            if key in refused:
+                raise ats.BoardRefused("the career site asks not to be used (Content-Signal: ai-input=no)")
+            if key in broken:
+                raise TimeoutError("timed out")
+            if key not in known:
+                raise NotFound()
+            return list(known[key])
+        self.patch(ats, "list_jobs", list_jobs)
+        self.patch(ats, "board_name", lambda system, board, session=None: "Example Company" if system == "greenhouse" else None)
+        return asked
+
+    def test_guesses(self):
+        self.assertEqual(ats.slug_guesses("Example Company"), ["examplecompany", "example-company"])
+        self.assertEqual(ats.slug_guesses("Example"), ["example"])
+        self.assertEqual(ats.slug_guesses("Société Exemple & Fils"), ["societeexemplefils", "societe-exemple-fils"])
+        self.assertEqual(ats.slug_guesses("careers.example.com"), ["careers.example.com"])
+        self.assertEqual(ats.slug_guesses("  "), [])
+
+    def test_one_board_name_on_every_system(self):
+        asked = self.boards({("lever", "example", "eu"): [self.JOB], ("greenhouse", "example", None): []},
+                            refused={("teamtailor", "example", None)}, broken={("workable", "example", None)})
+        pauses = []
+        res = ats.probe("example", None, pause=lambda: pauses.append(1))
+        self.assertEqual([a[0] for a in asked], ["greenhouse", "lever", "lever", "ashby", "workable", "personio", "teamtailor"])
+        self.assertEqual(len(pauses), len(asked), "a pause before every request")
+        by = {r["ats"]: r for r in res}
+        self.assertEqual(sorted(by), ["greenhouse", "lever", "teamtailor", "workable"], "a plain 'no such board' is left out")
+        self.assertEqual(by["lever"]["entry"], {"ats": "lever", "board": "example", "region": "eu"})
+        self.assertEqual(by["greenhouse"]["board_name"], "Example Company")
+        self.assertEqual(by["greenhouse"]["jobs"], [])
+        self.assertIn("ai-input=no", by["teamtailor"]["refused"])
+        self.assertIn("TimeoutError", by["workable"]["error"])
+
+    def test_a_host_name_is_only_tried_as_a_career_site(self):
+        asked = self.boards({("teamtailor", "careers.example.com", None): [self.JOB]})
+        res = ats.probe("careers.example.com")
+        self.assertEqual(asked, [("teamtailor", "careers.example.com", None)])
+        self.assertEqual(res[0]["entry"], {"ats": "teamtailor", "board": "careers.example.com"})
+        self.assertEqual(ats.probe("not a board!"), [], "nothing is requested for a name no system could hold")
+
+    def test_spec(self):
+        self.assertEqual(jh.parse_probe_spec("Example Company, Other: other-co otherco|other ,, "),
+                         [("Example Company", ["examplecompany", "example-company"]),
+                          ("Other", ["other-co", "otherco", "other"])],
+                         "in a list, a comma starts the next company; board names are separated by a space or |")
+        path = os.path.join(self.dir, "companies.txt")
+        spit(path, "# my list\r\nExample Company\r\n\r\nOther: careers.other.example, other-co\r\nThird, Inc.\r\n")
+        self.assertEqual(jh.parse_probe_spec(path),
+                         [("Example Company", ["examplecompany", "example-company"]),
+                          ("Other", ["careers.other.example", "other-co"]), ("Third, Inc.", ["thirdinc", "third-inc"])],
+                         "in a file, one line is one company, so a comma may sit in its name or between board names")
+
+    def run_probe(self, *args, **kw):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = jh.probe_boards(*args, **kw)
+        return code, out.getvalue()
+
+    def test_report(self):
+        other = dict(self.JOB, title="Analyst", location="Austin, United States")
+        asked = self.boards({("greenhouse", "examplecompany", None): [self.JOB, other],
+                             ("workable", "examplecompany", None): [],
+                             ("ashby", "lookalike", None): [dict(self.JOB, title="Dental Nurse", location="Leeds")]},
+                            refused={("teamtailor", "shy", None)})
+        before = tree(self.dir)
+        code, out = self.run_probe("Example Company, Lookalike, Shy, Nobody Home", location_match="france|portugal")
+        self.assertEqual(code, 0)
+        self.assertEqual(tree(self.dir), before, "nothing is written")
+        self.assertFalse(os.path.exists(jh.LOCK_PATH))
+        self.assertIn('greenhouse · examplecompany · 2 open jobs · 1 in your locations · the board calls itself "Example Company"', out)
+        self.assertIn('entry: {"ats": "greenhouse", "board": "examplecompany", "name": "Example Company"}', out)
+        self.assertIn("e.g. Head of Operations · Lyon, France", out)
+        self.assertNotIn(("greenhouse", "example-company", None), asked, "a spelling that answered ends the search for that company")
+        self.assertIn("empty boards, not offered", out)
+        self.assertNotIn('"ats": "workable"', out, "an empty board without a name is no evidence")
+        self.assertIn("ashby · lookalike · 1 open job · 0 in your locations · the board gives no company name", out)
+        self.assertIn("e.g. Dental Nurse · Leeds", out, "the samples are how a look-alike is caught")
+        self.assertIn("teamtailor · shy · REFUSED", out)
+        self.assertIn("No readable board: Shy, Nobody Home.", out)
+        self.assertIn("2 boards answered for 2 of 4 companies.", out)
+        self.assertIn("Nothing was added to the watchlist.", out)
+
+    def test_out_file_and_location_filter_from_the_config(self):
+        self.boards({("greenhouse", "examplecompany", None): [self.JOB]})
+        spit(jh.CONFIG_PATH, json.dumps({"sources": {"ats": {"location_match": "france", "companies": []}}}))
+        config_before = slurp(jh.CONFIG_PATH)
+        target = os.path.join(self.dir, "probe.json")
+        code, out = self.run_probe("Example Company, Nobody Home", out_path=target)
+        self.assertEqual(code, 0)
+        self.assertIn("location filter: france", out)
+        saved = json.loads(slurp(target))
+        self.assertEqual(saved["location_match"], "france")
+        self.assertEqual(saved["no_board"], ["Nobody Home"])
+        self.assertEqual(saved["found"][0]["entry"], {"ats": "greenhouse", "board": "examplecompany", "name": "Example Company"})
+        self.assertEqual((saved["found"][0]["open_jobs"], saved["found"][0]["in_your_locations"]), (1, 1))
+        self.assertEqual(slurp(jh.CONFIG_PATH), config_before, "the watchlist is never changed by the probe")
+
+    def test_works_before_any_config_exists(self):
+        self.boards({})
+        self.assertFalse(os.path.exists(jh.CONFIG_PATH))
+        code, out = self.run_probe("Example Company")
+        self.assertEqual(code, 0)
+        self.assertIn("location filter: none", out)
+        self.assertEqual(self.run_probe(" , ")[0], 1)
+
+    def test_main(self):
+        got = {}
+        self.patch(jh, "probe_boards", lambda spec, loc=None, out=None: got.update(spec=spec, loc=loc, out=out) or 0)
+        self.patch(sys, "argv", ["job_hunter.py", "--probe-boards", "Example Company", "--location-match", "fr.nce", "--out", "x.json"])
+        self.assertEqual(jh.main(), 0)
+        self.assertEqual(got, {"spec": "Example Company", "loc": "fr.nce", "out": "x.json"})
+        self.assertFalse(os.path.exists(jh.LOCK_PATH), "a probe takes no lock")
+        for argv, said in ((["--probe-boards", "Example", "--location-match", "("], "not a valid regular expression"),
+                           (["--out", "x.json"], "only go with --probe-boards"),
+                           (["--dry-run", "--location-match", "x"], "only go with --probe-boards")):
+            self.patch(sys, "argv", ["job_hunter.py", *argv])
+            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as stop:
+                jh.main()
+            self.assertEqual(stop.exception.code, 2)
+            self.assertIn(said, err.getvalue())
 
 
 if __name__ == "__main__":

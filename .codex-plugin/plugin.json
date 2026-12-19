@@ -17,11 +17,11 @@
     "cover-letter",
     "job-description"
   ],
-  "skills": "./skills/",
+  "skills": "./plugin/skills/",
   "interface": {
     "displayName": "AI Career Coach",
     "shortDescription": "Build a career profile and create stronger applications",
-    "longDescription": "Build a career encyclopedia that improves over time, evaluate job descriptions against personalized criteria, and generate truthful, persona-targeted CVs and cover letters. Twelve skills also cover a daily job hunt, one pipeline of decisions and applications, and interview preparation and rehearsal. It never applies or contacts anyone for you.",
+    "longDescription": "Build a career encyclopedia that improves over time, evaluate job descriptions against personalized criteria, and generate truthful, persona-targeted CVs and cover letters. Further skills cover a daily job hunt, one pipeline of decisions and applications, interview preparation and rehearsal, and filling an application form with you when a browser tool is connected. It never submits an application or contacts anyone for you.",
     "developerName": "Max Favilli",
     "category": "Productivity",
     "capabilities": [

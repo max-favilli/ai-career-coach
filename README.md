@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.png" width="100%" alt="An office worker riding a rocket toward a flag, past four waypoints: search, a checked document, a paper plane and a conversation">
+  <img src="plugin/assets/hero.png" width="100%" alt="An office worker riding a rocket toward a flag, past four waypoints: search, a checked document, a paper plane and a conversation">
 </p>
 
 # AI Career Coach
@@ -8,7 +8,7 @@ A plugin for Claude Code and Codex that turns your AI assistant into your long-t
 
 > **What's new in 1.1** (December 2026): the plugin now works before and after the CV. `/hunt` finds postings for you every day and screens them against your profile. `/brief` and `/pipeline` keep one queue of decisions and a record of what every company received. `/prep` and `/rehearse` get you ready for the interview. It still never applies for you and never contacts anyone. See the [command reference](COMMANDS.md) and the [changelog](CHANGELOG.md).
 
-> **Coming in 1.2: Codex support**, contributed by Mazen Alsenih. The same twelve skills and the same career files work in Claude Code and in Codex. See [Using it in Codex](#using-it-in-codex).
+> **Coming in 1.2: Codex support**, contributed by Mazen Alsenih. The same skills and the same career files work in Claude Code and in Codex. See [Using it in Codex](#using-it-in-codex).
 
 ## What it does
 
@@ -62,6 +62,8 @@ To upgrade an existing installation:
 claude plugin marketplace update ai-career-coach-marketplace
 claude plugin update ai-career-coach
 ```
+
+**Two ways to get it, one difference.** Installed from this GitHub repository, as above, the plugin comes with the scripts of the automated job hunt. A copy added from Anthropic's plugin directory (on claude.ai, in Cowork, or synced into Claude Code) holds the skills only, because that directory accepts instructions and images from individual authors, not programs. Every command works in both, except that `/hunt`, `/brief` and reading a posting from a link need the scripts: [the hunt add-on](scraper/README.md) explains how to add them by hand.
 
 ### Using it in Codex
 
@@ -129,16 +131,18 @@ git clone https://github.com/max-favilli/ai-career-coach.git
 cd ai-career-coach
 ```
 
+The repository has two parts. `plugin/` holds the skills, the images and a manifest of its own: it is a complete plugin made of instructions only, and it is the folder submitted to Anthropic's plugin directory. Everything else stays at the top: `scraper/` (the scripts of the hunt, an optional add-on), the tests, the validator and the documentation. The manifests at the top make the whole repository a plugin too, with the same skills plus the scripts; that is what a GitHub or Codex installation gets.
+
 Claude Code loads project commands from `.claude/skills/`. That folder is not in the repository (it is in `.gitignore`), so a fresh clone has none. Copy the skills there, and repeat the copy after you edit one:
 
 ```bash
 # bash
-mkdir -p .claude/skills && cp -r skills/. .claude/skills/
+mkdir -p .claude/skills && cp -r plugin/skills/. .claude/skills/
 ```
 
 ```powershell
 # PowerShell
-New-Item -ItemType Directory -Force .claude\skills | Out-Null; Copy-Item -Recurse -Force skills\* .claude\skills\
+New-Item -ItemType Directory -Force .claude\skills | Out-Null; Copy-Item -Recurse -Force plugin\skills\* .claude\skills\
 ```
 
 Then open Claude Code in this folder. The tests of the hunt script run with `python -X utf8 -m unittest discover -s scraper/tests`.
@@ -157,7 +161,7 @@ codex plugin add ai-career-coach@ai-career-coach-marketplace
 
 If the marketplace name is already registered from another source, remove that registration first. Installing copies the plugin into a cache: reinstall after an edit and start a new session. For Claude Code, `claude --plugin-dir /absolute/path/to/ai-career-coach` loads the checkout directly for one session.
 
-The package checks (both manifests, the twelve skills and their Codex metadata):
+The package checks (the manifests, the skills and their Codex metadata, and that `plugin/` holds instructions and images only):
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -180,6 +184,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the manual smoke tests in both hosts 
 | `/screen` | Quick pre-filter for a batch of job-posting links you found yourself: scrape, check for repeats, rank, queue the survivors. |
 | `/hunt` | Set up, run and tune the automated daily job hunt. An interview defines your searches, filters, sources, screening model and cost cap. |
 | `/brief` | The morning briefing: reads the hunt's digest, checks for repeats, triages the Inbox and shows your decision queue as one table. |
+| `/install-add-ons` | Put the optional hunt scripts into your workspace, for copies of the plugin that came without them (Anthropic's plugin directory). You download the repository, it copies the four script items and checks what they need. It never downloads anything itself. |
+| `/apply` | Fill an application form with you in your own browser, for one role you name: CV uploaded, answers from your encyclopedia, every value shown for review. You give consent and click Submit. Needs a browser-control tool (in Claude Code: Claude in Chrome). |
 | `/pipeline` | Show and update `pipeline.md`: what is awaiting a decision, what was sent to whom, what closed. Understands "X applied", "pass X", "X is closed". |
 | `/prep` | Prepare for an interview or screening call, written for speaking. Afterwards, records what was said on the call. |
 | `/rehearse` | Mock interview from your prep document: one question at a time, feedback on length, theme, wording and honesty, then the follow-up probe. |
@@ -239,7 +245,7 @@ It tailors the headline, summary, bullet selection, and emphasis to match. Outpu
 
 `/hunt` sets up a small Python script (`scraper/job_hunter.py`) that your operating system's scheduler runs once a day:
 
-1. **Discover** — it lists the open jobs on the career sites of companies you choose (Greenhouse, Lever, Ashby and Workable boards, through the vendors' public job-board APIs) and, if you opt in, searches LinkedIn's public job pages for your target titles.
+1. **Discover** — it lists the open jobs on the career sites of companies you choose (Greenhouse, Lever, Ashby, Workable, Personio and Teamtailor boards, through the job lists these vendors publish) and, if you opt in, searches LinkedIn's public job pages for your target titles.
 2. **Filter** — it removes everything already seen, then applies your rules without any AI cost: title level and field, posting language, required languages, location rules, stated salary under your floor.
 3. **Screen** — the survivors are read by Claude against a one-page digest of your encyclopedia and your own screening criteria: *strong*, *worth a look* or *skip*, with one line of reasoning each.
 4. **Queue** — strong and worth-a-look postings land in the Inbox of `pipeline.md`. `/brief` triages them each morning; you decide: `/jd`, `/cv`, apply, or pass.
@@ -265,6 +271,18 @@ Postings close fast, often within days. `python -X utf8 scraper/job_hunter.py --
 - **Closed** — everything passed, rejected or closed, with the reason.
 
 Before anything is analysed, the plugin checks for repeats: job boards repost the same role under a new id, and applying twice by accident helps nobody.
+
+### Filling the application form (optional)
+
+A form is twenty minutes of typing what your encyclopedia already knows, with two or three questions in it that matter: the salary field, the start date, a degree level the form forces you to pick. `/apply` does the typing with you, in your own browser, and stops at those questions to ask you.
+
+- **It checks for a browser first.** It needs a browser-control tool connected to your own browser (in Claude Code: the Claude in Chrome extension). If none is connected it says so at once and offers an application pack instead: the CV file and a sheet of answers to paste in by hand.
+- **It uploads the CV first**, because many applicant systems read it and overwrite the form, then corrects what the system misread.
+- **It never guesses.** What is not in your records becomes one question to you.
+- **It leaves the decisions to you.** You sign in, pass robot checks, tick every consent box and click Submit. It shows you one table of every value before you do, and marks the values it chose itself.
+- **It writes down what the company receives** before you submit, in `interviews/`.
+
+Some job sites forbid automated form filling in their terms. `/apply` says so before it starts, works on one form at a time at your request, and never runs unattended.
 
 ### Interview preparation
 
@@ -326,15 +344,15 @@ The encyclopedia is the compounding asset. Every conversation makes it richer.
 - **Never fabricate.** Strategic representation is OK. Lying is not.
 - **Your voice, not corporate boilerplate.** The CV should sound like you, not a template.
 - **One question at a time.** All interactions use interactive questions with pre-baked options. No walls of text.
-- **You apply, you write, you decide.** The plugin finds, analyses, drafts and prepares. It never submits an application and never contacts anyone.
+- **You apply, you write, you decide.** The plugin finds, analyses, drafts and prepares, and can fill a form with you. It never submits an application and never contacts anyone.
 
 ## Requirements
 
 - [Claude Code](https://claude.ai/code) CLI, or a [Codex](https://developers.openai.com/codex/) client with plugin support
 - The screening step of `/hunt` needs the Claude Code CLI on the machine, also when you use Codex (without it, the hunt runs with screening off)
-- Node.js (optional, for automated PDF generation via `npx md-to-pdf`)
-- A browser (fallback for PDF generation — the styled HTML prints cleanly)
-- Python 3.9+ with `pip install requests beautifulsoup4` (only for `/hunt`, `/screen` and LinkedIn links in `/jd`)
+- A browser (Edge, Chrome or Chromium) for PDF generation: the styled HTML is printed to PDF. The `md-to-pdf` tool is used instead only if it is already installed
+- A browser-control tool connected to your own browser, such as the Claude in Chrome extension (only for `/apply`; without it you get an answer sheet to paste in by hand)
+- Python 3.9+ with the `requests` and `beautifulsoup4` packages, and the hunt scripts (only for `/hunt`, `/brief`, `/screen` and LinkedIn links in `/jd`; see [the hunt add-on](scraper/README.md))
 
 ## Author
 

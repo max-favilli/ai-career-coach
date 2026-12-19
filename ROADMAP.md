@@ -10,11 +10,11 @@
 - [x] `/add-to-encyclopedia` — import/add career content
 - [x] CLAUDE.md template with behavioral instructions (interactive questions, table scoring)
 - [x] JD log tracking (`jd-log.md`)
-- [x] Cross-platform PDF generation (npx md-to-pdf → browser headless → manual fallback)
+- [x] Cross-platform PDF generation (browser headless → an installed md-to-pdf → manual fallback)
 - [x] PDF conversion support (execution permissions are managed by the host)
 - [x] `.claude-plugin/plugin.json` — plugin metadata with schema, validated
-- [x] Plugin directory structure (`skills/` at root with YAML frontmatter)
-- [x] Root `SKILL.md` with plugin overview
+- [x] Plugin directory structure (`skills/` with YAML frontmatter; in `plugin/` since the directory restructure)
+- [x] Overview `SKILL.md` (now `plugin/SKILL.md`)
 - [x] README.md
 - [x] MIT License
 - [x] ROADMAP.md
@@ -81,11 +81,19 @@
 
 ## Phase 3c: Next for the hunt
 
-- [ ] More career-site sources (SmartRecruiters, Teamtailor, Personio, Workday where a public feed exists)
+- [x] More career-site sources: Personio and Teamtailor (SmartRecruiters and Recruitee looked at and left out, see COMMANDS.md; Workday has no public list)
+- [x] `--probe-boards`: test which system publishes a company's jobs; `/hunt` proposes a watchlist from the profile and `/setup` asks for target companies
+- [x] Location rules that only concern postings open in one place (`only_if_all_locations_match`)
 - [ ] Discover a company's board automatically from its careers URL
 - [ ] Apply-delay warnings in `/brief` driven by `--check-open` history
 - [ ] Optional read-only mailbox reconciliation: close rows on rejections, surface invitations
 - [ ] Weekly summary: funnel numbers (found, screened, analysed, applied, interviews) and what the filters are costing
+
+## Phase 3d: Assisted application
+
+- [x] `/apply` — fill an application form with the user in their own browser; the user gives consent and submits; every answer recorded
+- [ ] Manual smoke tests of `/apply` in Claude Code with Claude in Chrome (see `CONTRIBUTING.md`), on a local test form and on two or three applicant systems
+- [ ] Check which browser-control tools Codex sessions offer, and test `/apply` there
 
 ## Phase 4: Community & Distribution
 

@@ -1,5 +1,7 @@
 # Codex verification for 1.2.0
 
+> **Layout note.** This check was made before the skills moved into `plugin/`. Since then `.codex-plugin/plugin.json` points at `./plugin/skills/`, and the scripts sit at `../../../scraper/` from a skill's directory, not `../../scraper/`. The steps below have not been repeated with a Codex client on the new layout.
+
 Checked on macOS on 2026-12-16 with Python 3.12, Codex CLI 0.174.0 and Claude Code 2.1.143. The starting point was the port in PR #3 (`ff048b4`), which already includes upstream `main` (`52fec44`). Max's twelve skills, numeric weights, descriptions, pipeline workflow and PDF conversion order are retained.
 
 ## Installation and discovery

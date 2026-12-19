@@ -116,22 +116,18 @@ Create a styled HTML version with inline CSS optimized for printing. Use this ba
 </html>
 ```
 
-Convert the markdown CV to HTML manually (don't use npx marked — write the HTML directly for control over formatting). Escape the text and attribute values, keep the page static (no external scripts, fonts or trackers), and reproduce the Markdown content exactly. Save to `tailored-cvs/{Name}-cv-{company}-{role-short}-styled.html`.
+Convert the markdown CV to HTML manually (write the HTML directly, with no converter tool, for control over formatting). Escape the text and attribute values, keep the page static (no external scripts, fonts or trackers), and reproduce the Markdown content exactly. Save to `tailored-cvs/{Name}-cv-{company}-{role-short}-styled.html`.
 
 ### Step 7: Generate PDF
 
 Attempt PDF generation in this order:
 
-1. **Try `npx md-to-pdf`:**
-   ```
-   npx md-to-pdf "tailored-cvs/{Name}-cv-{company}-{role-short}.md"
-   ```
-   This works cross-platform if Node.js is installed.
-
-2. **Try browser-based PDF (platform-dependent):**
+1. **Print the styled HTML with a browser that is already on the machine (platform-dependent):**
    - **Windows:** `msedge --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="{output}" "file:///{input-html}"`
    - **Mac:** `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="{output}" "file:///{input-html}"`
    - **Linux:** `google-chrome --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="{output}" "file:///{input-html}"` or `chromium --headless ...`
+
+2. **If the `md-to-pdf` tool is already installed** (the command `md-to-pdf` answers), it can convert the Markdown file instead: `md-to-pdf "tailored-cvs/{Name}-cv-{company}-{role-short}.md"`. Use it only when it is already there. Never fetch a tool to make the PDF.
 
 3. **Fallback:** If all automated methods fail, tell the user: "PDF generation failed. Open the HTML file in your browser and press Ctrl+P / Cmd+P to save as PDF. The HTML is styled for clean printing."
 
@@ -155,7 +151,7 @@ Ask if they want to make changes. Iterate until they're satisfied.
 
 1. If `pipeline.md` exists (see the `/pipeline` skill), write the PDF's file name (the styled HTML's, if no PDF could be made: only ever a file that exists) into the **Tailored CV** cell of the role's Queue row and set `Recommendation` to "Apply" (plus anything to state or ask on the form, such as the salary-field guidance from the analysis). A file name in that cell means "ready to send".
 2. Tell the user plainly: **send it soon.** Postings often close within days of being found, and a finished CV that waits a week is frequently a CV for a closed role. If the posting is more than a few days old, suggest checking it is still open first (`/hunt` check open, or simply opening the link).
-3. When the user reports that they applied, record it with `/pipeline` ("X applied"): the date, the channel, this CV file, the form answers and any figure stated. From that moment the CV file is frozen: never edit a CV that has been sent; corrections go into new documents.
+3. Applying is the user's act. If they want help with the form, `/apply` fills it with them in their own browser (it needs a browser-control tool; the user still gives consent and submits) and writes down every answer. When the user reports that they applied, record it with `/pipeline` ("X applied"): the date, the channel, this CV file, the form answers and any figure stated. From that moment the CV file is frozen: never edit a CV that has been sent; corrections go into new documents.
 4. If there is no `pipeline.md`, ask: "Would you like me to mark this role as 'Applied' in the JD log?" If yes, update the corresponding row in `jd-log.md`.
 
 Writing a CV is not applying. Never change an Applied status or a note in `jd-log.md` on your own: only when the user says they applied or asks for the change, and then leave every other row as it is.

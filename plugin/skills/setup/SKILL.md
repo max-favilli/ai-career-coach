@@ -91,7 +91,7 @@ This workspace is your long-term job hunting system. Claude is your career posit
 4. **Interview before crafting.** For every new JD, conduct a gap interview before writing anything.
 5. **Honesty about fit.** Tell the user when a role is a poor match. Their time is more valuable than another application.
 6. **Prepare speaking, not just content.** A correct interview answer is two-thirds of the job. Every prepared answer gets ONE THEME, the company's own vocabulary, and is written for speaking: one sentence per line, under about 40 seconds.
-7. **Never apply, never contact.** Claude finds, analyses, writes and prepares. Applying and writing to people is always the user's own act.
+7. **Never submit, never contact.** Claude finds, analyses, writes and prepares, and with `/apply` can fill an application form together with the user. Submitting an application and writing to people is always the user's own act.
 
 ## Interaction Style
 
@@ -123,7 +123,7 @@ Follow the table with the overall score (the weighted mean of the dimension scor
 - `jd-log.md` — Running log of all analyzed JDs
 - `tailored-cvs/` — Output CVs (markdown, HTML, PDF)
 - `pipeline.md` — One file, three tables: the **Queue** of jobs awaiting a decision, **Live** applications with exactly what each company received, and **Closed** roles
-- `interviews/` — Interview preparation documents, call records and rehearsal notes
+- `interviews/` — Interview preparation documents, call records, rehearsal notes and the record of each application form
 - `screening-criteria.md` — Your personal pre-filter (used by `/screen` and the hunt)
 - `scraper/` — The job-hunt script, its configuration, daily digests and saved postings
 
@@ -149,6 +149,8 @@ They can be invoked as `/ai-career-coach:name` in Claude Code and `$ai-career-co
 - `/screen` — Quick pre-filter for a batch of job-posting links
 - `/hunt` — Set up and run the automated daily job hunt
 - `/brief` — Morning briefing: triage what the hunt found
+- `/install-add-ons` — Put the optional hunt scripts into this workspace (only if your copy of the plugin came without them)
+- `/apply` — Fill an application form with you in your own browser; you review and submit
 - `/pipeline` — Show and update the pipeline ("X applied", "pass X")
 - `/prep` — Prepare for an interview; record the call afterwards
 - `/rehearse` — Mock interview from your prep document
@@ -249,6 +251,7 @@ Save to `encyclopedia/career-encyclopedia.md` with this structure:
 - Salary minimum:
 - Location preferences:
 - Company size/stage preference:
+- Target companies:
 
 ## Key Stories & Differentiators
 (leadership stories, crisis management, unique achievements — added over time through /add-to-encyclopedia)
@@ -263,11 +266,16 @@ Ask: "Would you like to define your scoring dimensions now? Dimensions are the c
 
 If yes, tell the user to run `/dimensions`.
 
-### Step 7: Offer the automated hunt
+### Step 7: Offer the automated hunt and ask for target companies
 
 Ask: "Would you like me to look for jobs for you every day? The hunt watches the career sites of companies you choose (and, if you opt in, LinkedIn), filters postings with your rules, and puts the ones worth a decision into your pipeline."
 - Options: "Yes, set it up" / "Later, I'll run /hunt when I'm ready" / "No, I'll bring my own job postings"
 
-If yes, tell the user to run `/hunt` (it needs Python 3.9+ on this machine). Do not start it inside `/setup`: it is its own interview.
+Unless the answer was "No", ask one more question: "Which companies would you like to work for? Name as many as you like, or I can propose a list from your profile when the hunt is set up."
+- Options: "I will name some now" / "Propose a list later, in /hunt" / "Skip"
+
+Write the answer to the encyclopedia, under Career Aspirations, on the line `Target companies:`: the names exactly as given, and the words `propose a list in /hunt` if the user asked for that. In an encyclopedia that already existed, add or fill only that line and change nothing else. `/hunt` starts its watchlist from this line. Do not look the companies up now, and do not judge the list: testing which career sites can be read is part of `/hunt`.
+
+If the user wants the hunt, tell them to run `/hunt` (it needs Python 3.9+ on this machine and the hunt scripts, an optional add-on that `/hunt` explains when this copy of the plugin does not include them). Do not start it inside `/setup`: it is its own interview.
 
 Print a summary of what was created (naming the instruction file that was written: `CLAUDE.md` or `AGENTS.md`), what was left untouched (an existing encyclopedia, everything outside the markers), which lines were added to `.gitignore` if the workspace is a git repository, and what commands are available.

@@ -4,8 +4,8 @@ job_hunter.py — daily job discovery for the career-coach workspace.
 
 Pipeline (run from the workspace root, or anywhere: paths are resolved from this file):
   1. search   every enabled source in hunt-config.json:
-                - company career sites (Greenhouse, Lever, Ashby, Workable public job boards),
-                  the default: a watchlist of companies you choose;
+                - company career sites (Greenhouse, Lever, Ashby, Workable, Personio and
+                  Teamtailor public job lists), the default: a watchlist of companies you choose;
                 - LinkedIn guest search, opt-in (see sources/linkedin.py for the warning).
   2. dedupe   against hunt/seen.json, scraper/out/jobs.csv, scraper/screening-log.md,
               jd-log.md (company+title) and earlier hunt days. A new id whose company and
@@ -31,6 +31,8 @@ Usage:
   python -X utf8 scraper/job_hunter.py --dry-run       # re-run the filters over saved postings (kept and filtered), no network, no model
   python -X utf8 scraper/job_hunter.py --dry-run --days 7   # the same over the last 7 saved days, plus the title rules over seen.json
   python -X utf8 scraper/job_hunter.py --check-open    # are the postings in the queue still open? (--mark writes it back)
+  python -X utf8 scraper/job_hunter.py --probe-boards "Example Company, Another Example"
+                                                       # which career-site system publishes each company's jobs? (reads only)
 
 Everything personal lives in files this script only reads and never writes: hunt-config.json
 (searches, filters, floors), screening-criteria.md (your rules of judgement) and hunt/profile.md
@@ -594,6 +596,71 @@ def stated_max(text, currency="EUR"):
     return max(vals) if vals else None
 
 
+# --- location rules: one place or several ---------------------------------- #
+# A posting can be open in several places: "Lisbon; Berlin; London", "Madrid · Dublin", "Spain,
+# Ireland, United Kingdom". A location rule normally fires when its pattern is found anywhere in
+# that text. With "only_if_all_locations_match": true it fires only when every place named is one
+# the rule is about, so a posting that can also be done elsewhere is kept.
+PLACE_SEPARATORS = re.compile(r"\s*(?:[;·•|\n]|/)\s*")
+WORK_MODE_WORDS = r"(?:fully |100% )?(?:remote|hybrid|on-?site|in-?office|flexible|home ?office|work from home|wfh|anywhere)"
+WORK_MODE_ONLY = re.compile(rf"^(?:[\s\-–:,()]*{WORK_MODE_WORDS}[\s\-–:,()]*)+$", re.I)
+WORK_MODE_PREFIX = re.compile(rf"^{WORK_MODE_WORDS}\s*(?:[-–:]|\bin\b)?\s*", re.I)
+WORK_MODE_SUFFIX = re.compile(rf"\s*\(\s*{WORK_MODE_WORDS}\s*\)\s*$", re.I)
+# Country names as they appear in job locations (English, lower case). Used for one thing only: to
+# see that "Spain, Ireland, United Kingdom" is a list of places and not one address. Names that are
+# also a region of another country (Georgia, Jersey) are left out on purpose.
+COUNTRY_NAMES = frozenset("""
+albania|algeria|andorra|argentina|armenia|australia|austria|azerbaijan|bahrain|bangladesh|belarus|belgium|
+bolivia|bosnia and herzegovina|bosnia & herzegovina|bosnia|brazil|bulgaria|cambodia|cameroon|canada|chile|china|
+colombia|costa rica|croatia|cyprus|czech republic|czechia|denmark|dominican republic|ecuador|egypt|estonia|ethiopia|
+finland|france|germany|ghana|great britain|greece|guatemala|hong kong|hungary|iceland|india|indonesia|iran|iraq|
+ireland|israel|italy|ivory coast|japan|jordan|kazakhstan|kenya|kosovo|kuwait|latvia|lebanon|liechtenstein|lithuania|
+luxembourg|malaysia|malta|mexico|moldova|monaco|montenegro|morocco|netherlands|the netherlands|new zealand|nigeria|
+north macedonia|norway|oman|pakistan|panama|paraguay|peru|philippines|poland|portugal|qatar|romania|russia|
+saudi arabia|senegal|serbia|singapore|slovakia|slovenia|south africa|south korea|korea|spain|sri lanka|sweden|
+switzerland|taiwan|tanzania|thailand|tunisia|turkey|türkiye|uae|united arab emirates|uganda|uk|ukraine|
+united kingdom|united states|united states of america|uruguay|us|usa|uzbekistan|venezuela|vietnam
+""".replace("\n", "").split("|"))
+
+
+def _place_name(part):
+    """A location part without the words that say how the work is done: "Remote - UK" is "uk"."""
+    part = WORK_MODE_SUFFIX.sub("", part.strip())
+    return WORK_MODE_PREFIX.sub("", part).strip(" -–:,").lower()
+
+
+def location_places(location):
+    """The separate places a location text names.
+
+    ';', '·', '|', '/' and line breaks always separate places. A comma usually sits inside one
+    place ("Lyon, Auvergne-Rhône-Alpes, France"), so a comma-separated part is split only when it
+    names two or more countries ("Spain, Ireland, United Kingdom"). Parts that only say how the
+    work is done ("Remote", "Hybrid") name no place and are left out."""
+    places = []
+    for chunk in PLACE_SEPARATORS.split(location or ""):
+        chunk = chunk.strip()
+        if not chunk or WORK_MODE_ONLY.match(chunk):
+            continue
+        parts = [p.strip() for p in chunk.split(",") if p.strip()]
+        countries = {_place_name(p) for p in parts} & COUNTRY_NAMES
+        if len(countries) >= 2:
+            places.extend(p for p in parts if not WORK_MODE_ONLY.match(p))
+        else:
+            places.append(chunk)
+    return places
+
+
+def location_rule_applies(rule, location):
+    """Does a location rule concern this posting? By default: its pattern is found in the
+    location. With "only_if_all_locations_match": every place the location names matches it."""
+    if not re.search(rule["match"], location or "", re.I):
+        return False
+    if not rule.get("only_if_all_locations_match"):
+        return True
+    places = location_places(location)
+    return all(re.search(rule["match"], p, re.I) for p in places) if places else True
+
+
 def detail_filter(rec, cfg):
     """Rule filters on the full posting. Returns a reason string, or None to keep it."""
     desc = rec.get("description", "") or ""
@@ -610,7 +677,7 @@ def detail_filter(rec, cfg):
             if required_language_re(name, (lang.get("required_phrases") or {}).get(name)).search(desc):
                 return f"{name.lower()}-required"
     for rule in cfg.get("location_rules", []):
-        if not re.search(rule["match"], loc, re.I):
+        if not location_rule_applies(rule, loc):
             continue
         ok = True
         if rule.get("require_salary_min"):
@@ -980,7 +1047,7 @@ def queue_links(text):
             if li_src.id_from_url(url):
                 best = (i, label, url, "linkedin")
                 break
-            parsed = ats_src.parse_url(url)
+            parsed = ats_src.parse_url(url, label)
             if parsed:
                 best = (i, label, url, parsed[0])
                 break
@@ -1052,7 +1119,7 @@ def check_open(cfg, mark=False, path=None, delay=None, include_linkedin=False, f
             elif kind == "other":
                 status = "unknown"
             else:
-                status = ats_src.check_open(url, session)
+                status = ats_src.check_open(url, session, label=label)
             marked = ""
             if status == "closed":
                 closed += 1
@@ -1234,6 +1301,119 @@ def dry_run(cfg, day=None, days=1, verbose=False):
 
 
 # --------------------------------------------------------------------------- #
+# probe: which career-site system publishes a company's jobs
+# --------------------------------------------------------------------------- #
+def parse_probe_spec(spec):
+    """[(company name, [board names to try])] from --probe-boards.
+
+    `spec` is a file with one company per line, or a comma-separated list. After a colon a
+    company may name the board names to try: "Example Company: examplecompany example-co".
+    Without them the names are guessed from the company name. In a list a comma starts the next
+    company, so board names are separated by a space or "|"; in a file a comma works too. A line
+    starting with # is a comment."""
+    from_file = os.path.isfile(spec)
+    lines = rd(spec).replace("\r\n", "\n").split("\n") if from_file else spec.split(",")
+    out = []
+    for ln in lines:
+        ln = ln.strip()
+        if not ln or ln.startswith("#"):
+            continue
+        name, _, slugs = ln.partition(":")
+        name = name.strip()
+        given = [s for s in re.split(r"[\s|,]+" if from_file else r"[\s|]+", slugs) if s]
+        if name:
+            out.append((name, given or ats_src.slug_guesses(name)))
+    return out
+
+
+def probe_location_match(arg):
+    """The location filter the probe counts with: the flag, else the one in the config, else none."""
+    if arg:
+        return arg
+    raw = rd(CONFIG_PATH)
+    if not raw:
+        return None
+    try:
+        return ((apply_defaults(json.loads(raw))["sources"].get("ats") or {}).get("location_match")) or None
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def probe_boards(spec, location_match=None, out_path=None, delay=0.2):
+    """For each company, ask every supported career-site system whether it publishes a board
+    under the names to try, and print what answered. Reads only: no model call, no workspace
+    file is written, the config is not changed. With `out_path` the entries that answered are
+    also written to that file as JSON, for the assistant or the user to review.
+
+    A board name is not proof of a company: another firm can own the same name. So every hit
+    shows the name the board gives for itself where the system has one, and sample titles and
+    locations. A board that lists no open job and gives no name proves nothing and is only
+    mentioned. Nothing is added to the watchlist by this command.
+
+    Each request goes to a different vendor, a moment apart; one company costs about ten requests
+    per board name tried, so a list of fifty companies takes several minutes."""
+    companies = parse_probe_spec(spec)
+    if not companies:
+        print("No company names given. Use a comma-separated list or a file with one company per line.")
+        return 1
+    loc = probe_location_match(location_match)
+    loc_re = re.compile(loc, re.I) if loc else None
+    session = requests.Session()
+    print(f"PROBE: {plural(len(companies), 'company', 'companies')} on {', '.join(ats_src.PROBE_ORDER)}. "
+          "Reads public job lists only; nothing is written" + (f" except {out_path}." if out_path else "."))
+    print("location filter: " + (loc if loc else "none (give --location-match, or set sources.ats.location_match)"))
+    found, missing = [], []
+    for name, slugs in companies:
+        hits, empty, problems, tried = [], [], [], []
+        for slug in slugs:
+            tried.append(slug)
+            for res in ats_src.probe(slug, session, pause=lambda: time.sleep(delay + random.uniform(0, delay))):
+                if not res.get("entry"):
+                    problems.append(res)
+                elif not res["jobs"] and not res.get("board_name"):
+                    empty.append(res)
+                elif not any(h["entry"] == res["entry"] for h in hits):
+                    hits.append(res)
+            if any(h["jobs"] for h in hits):
+                break  # a board with jobs answered under this name: the other spellings are not needed
+        print(f"\n{name}  (tried: {', '.join(tried)})")
+        for h in hits:
+            jobs = h["jobs"]
+            n_loc = sum(1 for j in jobs if loc_re.search(j.get("location") or "")) if loc_re else None
+            entry = dict(h["entry"], name=name)
+            says = f'the board calls itself "{h["board_name"]}"' if h.get("board_name") else "the board gives no company name"
+            print(f"  {h['ats']} · {h['board']} · {plural(len(jobs), 'open job')}"
+                  + (f" · {n_loc} in your locations" if n_loc is not None else "") + f" · {says}")
+            for j in jobs[:3]:
+                print(f"      e.g. {j.get('title') or '?'} · {j.get('location') or 'no location'}")
+            print(f"      entry: {json.dumps(entry, ensure_ascii=False)}")
+            found.append({"company": name, "entry": entry, "board_name": h.get("board_name"), "open_jobs": len(jobs),
+                          "in_your_locations": n_loc,
+                          "samples": [f"{j.get('title') or '?'} · {j.get('location') or ''}" for j in jobs[:3]]})
+        for p in problems:
+            print(f"  {p['ats']} · {p['board']} · " + ("REFUSED: " + p["refused"] if p.get("refused") else "could not be read: " + p["error"]))
+        if empty:
+            print("  empty boards, not offered (no open job and no company name, so nothing shows whose they are): "
+                  + ", ".join(f"{e['ats']} · {e['board']}" for e in empty))
+        if not hits:
+            missing.append(name)
+            if not problems and not empty:
+                print("  no board under these names on a supported system")
+    print(f"\n{plural(len(found), 'board')} answered for {len(companies) - len(missing)} of "
+          f"{plural(len(companies), 'company', 'companies')}.")
+    if missing:
+        print("No readable board: " + ", ".join(missing) + ". They may use another system, or another board name: "
+              "open the company's careers page and read the name from its address.")
+    print("Check each hit before adding it: the same board name can belong to another company. "
+          "Nothing was added to the watchlist.")
+    if out_path:
+        wr(os.path.abspath(out_path), json.dumps({"location_match": loc, "found": found, "no_board": missing},
+                                                 ensure_ascii=False, indent=2) + "\n")
+        print(f"Written: {os.path.abspath(out_path)}")
+    return 0
+
+
+# --------------------------------------------------------------------------- #
 # main
 # --------------------------------------------------------------------------- #
 def collect_ats(cfg, session):
@@ -1288,12 +1468,29 @@ def main():
     ap.add_argument("--include-linkedin", action="store_true",
                     help="with --check-open: request LinkedIn links even when the LinkedIn source is off in the config")
     ap.add_argument("--force-unlock", action="store_true", help="take over the lock of a crashed run")
+    ap.add_argument("--probe-boards", metavar="COMPANIES",
+                    help="no hunt: for each company (a comma-separated list, or a file with one per line, optionally "
+                         "'Name: board1 board2') report which career-site system publishes its jobs, with samples to "
+                         "check it is the right company and a ready watchlist entry; reads only")
+    ap.add_argument("--location-match", metavar="REGEX",
+                    help="with --probe-boards: count the jobs whose location matches this (default: "
+                         "sources.ats.location_match from the config, if there is one)")
+    ap.add_argument("--out", metavar="FILE", help="with --probe-boards: also write the result to this file as JSON")
     args = ap.parse_args()
     if args.screen_only and args.no_screen:
         ap.error("--screen-only and --no-screen contradict each other")
     if not 1 <= args.days <= MAX_DRY_RUN_DAYS:
         ap.error(f"--days must be between 1 and {MAX_DRY_RUN_DAYS}")
 
+    if (args.location_match or args.out) and not args.probe_boards:
+        ap.error("--location-match and --out only go with --probe-boards")
+    if args.probe_boards:
+        if args.location_match:
+            try:
+                re.compile(args.location_match)
+            except re.error as e:
+                ap.error(f"--location-match is not a valid regular expression: {e}")
+        return probe_boards(args.probe_boards, args.location_match, args.out)
     if args.dry_run:
         return dry_run(load_config(), args.day, days=args.days, verbose=args.verbose)
     if args.check_open:

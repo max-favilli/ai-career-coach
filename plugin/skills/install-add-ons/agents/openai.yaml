@@ -1,0 +1,4 @@
+interface:
+  display_name: "Install Add-ons"
+  short_description: "Put the optional hunt scripts into your workspace"
+  default_prompt: "Use $ai-career-coach:install-add-ons to put the hunt scripts into my career workspace."
