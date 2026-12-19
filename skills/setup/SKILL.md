@@ -91,7 +91,7 @@ This workspace is your long-term job hunting system. Claude is your career posit
 4. **Interview before crafting.** For every new JD, conduct a gap interview before writing anything.
 5. **Honesty about fit.** Tell the user when a role is a poor match. Their time is more valuable than another application.
 6. **Prepare speaking, not just content.** A correct interview answer is two-thirds of the job. Every prepared answer gets ONE THEME, the company's own vocabulary, and is written for speaking: one sentence per line, under about 40 seconds.
-7. **Never apply, never contact.** Claude finds, analyses, writes and prepares. Applying and writing to people is always the user's own act.
+7. **Never submit, never contact.** Claude finds, analyses, writes and prepares, and with `/apply` can fill an application form together with the user. Submitting an application and writing to people is always the user's own act.
 
 ## Interaction Style
 
@@ -123,7 +123,7 @@ Follow the table with the overall score (the weighted mean of the dimension scor
 - `jd-log.md` — Running log of all analyzed JDs
 - `tailored-cvs/` — Output CVs (markdown, HTML, PDF)
 - `pipeline.md` — One file, three tables: the **Queue** of jobs awaiting a decision, **Live** applications with exactly what each company received, and **Closed** roles
-- `interviews/` — Interview preparation documents, call records and rehearsal notes
+- `interviews/` — Interview preparation documents, call records, rehearsal notes and the record of each application form
 - `screening-criteria.md` — Your personal pre-filter (used by `/screen` and the hunt)
 - `scraper/` — The job-hunt script, its configuration, daily digests and saved postings
 
@@ -149,6 +149,7 @@ They can be invoked as `/ai-career-coach:name` in Claude Code and `$ai-career-co
 - `/screen` — Quick pre-filter for a batch of job-posting links
 - `/hunt` — Set up and run the automated daily job hunt
 - `/brief` — Morning briefing: triage what the hunt found
+- `/apply` — Fill an application form with you in your own browser; you review and submit
 - `/pipeline` — Show and update the pipeline ("X applied", "pass X")
 - `/prep` — Prepare for an interview; record the call afterwards
 - `/rehearse` — Mock interview from your prep document

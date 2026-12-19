@@ -6,7 +6,7 @@ Every example below is invented. The candidate ("Sam Example") and the companies
 
 Three rules hold for every command:
 
-- **It never applies to a job and never contacts anyone.** The plugin finds, analyses, writes and prepares. Applying and writing to people are always your own acts.
+- **It never submits an application and never contacts anyone.** The plugin finds, analyses, writes and prepares. With `/apply` it can fill an application form with you in your own browser; giving consent, clicking Submit and writing to people are always your own acts.
 - **It never invents experience.** Everything it writes about you comes from your career encyclopedia. Work your team did under your leadership is recorded as led, not as done by you.
 - **It asks one question at a time**, with two to four ready-made answers. You can always pick "Other" and type your own.
 
@@ -28,6 +28,7 @@ You type commands in Claude Code, inside your workspace folder. Each command als
    - [/jd](#jd)
    - [/cv](#cv)
    - [/cover-letter](#cover-letter)
+   - [/apply](#apply)
    - [/pipeline](#pipeline)
    - [/prep](#prep)
    - [/rehearse](#rehearse)
@@ -49,6 +50,7 @@ You type commands in Claude Code, inside your workspace folder. Each command als
 | I want several postings analysed in one go | `/jd` with several names (batch mode) |
 | The analysis says apply, and I need a CV | `/cv` |
 | The form wants a letter | `/cover-letter` |
+| I want help filling in the application form | `/apply` (needs a browser connected; you submit) |
 | I applied | `/pipeline` ("Northwind applied") |
 | I do not want this one | `/pipeline` ("pass Fabrikam") |
 | They rejected me, or the posting closed | `/pipeline` ("Contoso rejected me", "Contoso is closed") |
@@ -69,7 +71,7 @@ Sam runs `/hunt`. It proposes search titles from the encyclopedia, asks about lo
 
 **Monday: the first briefing.** The script ran at 06:40. Sam types `/brief`. Two rows are new: Northwind Robotics and Fabrikam Health. Three others were dropped at triage, each named with a short reason. Sam types `/jd Northwind, Fabrikam`. The two analyses run in parallel and come back as one table: Northwind 7.8, Fabrikam 5.9 and provisional, because one question is open. Sam answers that question, the Fabrikam score drops, and Sam types `pass Fabrikam`. The row moves to the Closed table with Sam's reason.
 
-**Tuesday: the CV.** Sam types `/cv`. It writes three files in `tailored-cvs/` (markdown, HTML, PDF), puts the PDF's name in the Northwind row and says: send it soon. Sam applies on the company's own portal and types `Northwind applied`. `/pipeline` asks which channel, which CV file and what was entered in the salary field, then moves the row to the Live table with a follow-up date.
+**Tuesday: the CV.** Sam types `/cv`. It writes three files in `tailored-cvs/` (markdown, HTML, PDF), puts the PDF's name in the Northwind row and says: send it soon. Sam applies on the company's own portal (with a browser connected, `/apply Northwind` would have filled the form with Sam and stopped before Submit) and types `Northwind applied`. `/pipeline` asks which channel, which CV file and what was entered in the salary field, then moves the row to the Live table with a follow-up date.
 
 **Wednesday: three links from a friend.** Sam pastes three LinkedIn job links after `/screen`. It says that it is about to read the three public pages, logged out, and that Sam could paste the text instead. One posting is worth a look and lands in the Inbox. Two are skips, with one line each.
 
@@ -786,6 +788,7 @@ still accepting applications.
 - **It never fabricates.** Oversight is framed as oversight. Early or irrelevant roles may be compressed or left out.
 - **PDF generation tries three ways, in order.** First `npx md-to-pdf` (needs Node.js). Then a headless browser: Edge on Windows, Chrome on macOS, Chrome or Chromium on Linux. If both fail, it tells you to open the HTML file in your browser and print it to PDF (Ctrl+P or Cmd+P). The HTML is styled for clean printing.
 - **A file name in the `Tailored CV` cell means "ready to send".** Postings often close within days. A finished CV that waits a week is often a CV for a closed role.
+- **Help with the form is optional.** `/apply` fills it with you in your own browser and stops before Submit.
 - **When you have applied, say so**: "Northwind applied". `/pipeline` records the date, the channel, this CV file, your form answers and any figure you stated.
 - **A sent CV is frozen.** It is never edited again. Corrections go into new documents.
 
@@ -853,6 +856,106 @@ Sam Example
 - It uses the posting's own words: if they say "builder", so does the letter.
 - It only refers to experience that is in your encyclopedia.
 - When you apply, tell `/pipeline`: it asks whether a cover letter or note went with the application, and offers the letter noted in the row as the default answer.
+
+### /apply
+
+#### What it does
+
+Fills a job application form together with you, in your own browser, for one role you name. It uploads the tailored CV, types the answers your encyclopedia already holds, asks you for the ones it does not hold, shows you every value before you submit, and writes down exactly what the company receives. You give consent, pass robot checks, type passwords and click Submit.
+
+#### When to use it
+
+After `/cv`, when the Queue row says "Apply" and you want help with the form. It is optional: you can always fill the form yourself and tell `/pipeline` "Northwind applied".
+
+It needs a browser-control tool connected to your own browser (in Claude Code: the Claude in Chrome extension). Without one it says so at the start and offers an application pack instead: the CV file and a sheet of answers to paste in by hand.
+
+#### How to call it
+
+```
+/apply Northwind
+```
+
+It also starts when you say "help me apply to Northwind", "fill in the application for Northwind" or "open the form and fill it for me".
+
+One role at a time. If you name several, it does them one after another, each to the end.
+
+#### What it asks you
+
+One question at a time, and only what the form requires and your records do not hold. Typical ones:
+
+- If no browser is connected: whether to prepare the application pack or wait until you have connected the browser.
+- When can you start? What figure goes into the salary field (default: the one from the analysis)?
+- A language level on the form's scale, a degree level the form forces you to choose, right to work, relocation.
+- If the name on your official documents differs from the name on your CV: which one this form gets.
+- For a free-text question such as "why this role": it shows its draft and types it only after your yes.
+- After you say you submitted: whether you changed anything before submitting.
+
+It tells you, by name, what it leaves to you: sign-in or account creation, robot checks, verification codes, every consent box, and the Submit button.
+
+#### What it reads
+
+- `pipeline.md` (the role's Queue row), the role's file in `jd-analysis/` and the tailored CV in `tailored-cvs/`.
+- `encyclopedia/career-encyclopedia.md` and earlier application records in `interviews/`, for the answers.
+- `jd-log.md` and the Live and Closed tables, for the repeat check.
+- The application form, in a new tab of your browser.
+
+#### What it writes
+
+- `interviews/{company}-application-{date}.md`: every field and value, the CV file, the figure stated, what was left for you, and the status. The status is "FORM FILLED, NOT SUBMITTED" until you say you submitted; "PACK PREPARED, form not opened" when no browser was connected.
+- The encyclopedia, with any new fact you gave while answering.
+- After you say you submitted: `pipeline.md` (the row moves from Queue to Live), the analysis file (`## APPLIED`) and `jd-log.md`, exactly as `/pipeline` does for "Northwind applied".
+
+#### Example
+
+```text
+Your browser is connected; I will work in a new tab.
+
+Northwind Robotics, Head of Operations. Checks before I open the form:
+  analysis: jd-analysis/northwind-robotics-head-of-operations.md (7.8, apply)
+  repeat check: no earlier application to Northwind
+  CV: Sam-Example-cv-northwind-robotics-head-of-operations.pdf, two pages, looked at
+  posting: still open
+
+The form is on Northwind's own careers site. Some sites forbid automated form
+filling in their terms. I work in your own browser, at your request, one form at
+a time, and you review and submit. Left for you: the privacy box and Submit.
+
+(one question: "Northwind asks when you can start. Your notice period is three
+months to the end of a month." You pick "In more than three months".)
+
+The form now contains:
+```
+
+| Field | Value | Where it came from |
+|---|---|---|
+| Name | Sam Example | Encyclopedia |
+| City, country | Lyon, France | Encyclopedia |
+| CV | Sam-Example-cv-northwind-robotics-head-of-operations.pdf | Uploaded first; two parsed dates corrected |
+| Expected salary | 100,000 EUR | Your analysis |
+| Earliest start | In more than three months | **You, today** |
+| English | C1 | **My choice: check it** |
+| How did you hear about us | Company careers page | The Queue row |
+
+```text
+Left for you: tick "I have read the privacy notice", then click Submit.
+I left "Keep my profile for other roles" unticked.
+Record saved: interviews/northwind-robotics-application-2027-03-09.md
+(status: form filled, not submitted). Tell me when you have submitted.
+```
+
+#### Good to know
+
+- **It never submits and never contacts anyone.** It stops before the last click. It does not write to recruiters.
+- **Consent is yours.** It never ticks a privacy, terms or "keep my data" box and never accepts more than necessary cookies. It leaves optional boxes unticked and tells you about required ones.
+- **Passwords, robot checks and verification codes are yours.** If the site needs an account, you create it or sign in, then say you are in.
+- **The CV goes in first.** Many applicant systems read the uploaded CV and overwrite the form, so it uploads before typing and then corrects what the system misread: dates, titles, an invented degree.
+- **It does not guess.** A figure, a date, a degree level or a language level that is not in your records becomes a question to you. Identity, tax and bank numbers are always typed by you.
+- **The repeat check runs first.** If you already applied to this seat, also under another id, it stops. For a second seat at the same employer it checks that the figure is the same and that the new CV does not contradict the one they already hold.
+- **Values it chose itself are marked** in the review table. Those are the ones to look at.
+- **Some sites forbid automated form filling.** It says so before it starts. Whether to go on is your decision; the answer sheet in the record lets you type the form yourself.
+- **A control that will not take its value** is left after two or three attempts, and named to you with the value that belongs there.
+- **Personal data given for one form** (a date of birth, an address) is used for that application only.
+- **The record is written before you submit**, so what the company received never depends on memory.
 
 ### /pipeline
 
@@ -959,7 +1062,7 @@ After "Northwind applied" and four short answers, the row leaves the Queue and t
 
 #### Good to know
 
-- **It never applies and never contacts anyone.** "Northwind applied" is you reporting what you did.
+- **It never submits an application and never contacts anyone.** "Northwind applied" is you reporting what you did. If `/apply` filled the form with you, its record already holds the answers and `/pipeline` asks only whether you changed anything.
 - **You always know what each company received.** Every application records the CV file, the form answers and any figure you stated.
 - **A sent CV is frozen.** Corrections go into new documents.
 - **Follow-ups.** The default next action after an application is to wait, with a follow-up not before ten days. A follow-up message is drafted only when you ask, is one short line, never mentions other applications, and you send it yourself.
@@ -1567,6 +1670,7 @@ Everything below lives in your workspace folder and stays on your machine. "The 
 | `screening-criteria.md` | `/hunt` or `/screen` | `/hunt` (Tune), `/screen`, `/pipeline` (after a pass) | Yes. It is meant to be read and edited by you. It is sent to the model with every screening call. |
 | `interviews/{company}-{stage}-prep-{date}.md` | `/prep` | `/prep` (`## CALL HELD`), `/rehearse` (`## REHEARSAL`) | Yes. Keep those two headings: later rounds and rehearsals read them. |
 | `interviews/{company}-{stage}-transcript-{date}.txt` | `/prep` | | Leave it. It is the record of the call. |
+| `interviews/{company}-application-{date}.md` | `/apply` | `/apply` and `/pipeline` (the status line, once you say you submitted) | Correct it if you changed a value before submitting. It is the record of what the company received. |
 | `interviews/speaking-playbook.md`, `cv-checklist.md` | You, if you want them | | Yes. `/prep` reads them when they exist. No command creates them. |
 | `scraper/job_hunter.py`, `scraper/linkedin_jd_scraper.py`, `scraper/sources/`, `scraper/hunt-config.example.json` | Copied from the plugin by `/hunt` | | No need. Personal rules belong in the configuration and in `screening-criteria.md`, not in the code. |
 | `scraper/hunt-config.json` | `/hunt` | `/hunt` (Tune). The script reads it and never writes it. | Yes. It is plain JSON. Run `--dry-run` afterwards. |
@@ -1644,6 +1748,12 @@ Run `python -X utf8 scraper/job_hunter.py --dry-run`. If it prints `claude: NOT 
 
 **A company could not be added to the watchlist.**
 Only Greenhouse, Lever, Ashby, Workable, Personio and Teamtailor boards are supported, and a Personio or Teamtailor career site can ask not to be read. For other companies, look by hand and bring what you find to `/screen` or `/jd`. It lands in the same queue.
+
+**`/apply` says no browser is connected.**
+It needs a browser-control tool attached to your own browser: in Claude Code, the Claude in Chrome extension, connected to the session. Connect it and say "apply" again. Without it, `/apply` prepares an application pack (the CV file and a sheet of answers) and you fill the form by hand.
+
+**`/apply` could not fill a field.**
+Some sites do not accept automated input in every control. It leaves the field after two or three attempts and names it, with the value that belongs there. Type that one yourself.
 
 **The hunt keeps showing the wrong kind of role, or missed a good one.**
 Tell `/hunt` in plain words: "that should have been a skip", "why did it miss Northwind". It finds where the decision was made and changes the configuration or adds a rule to `screening-criteria.md`.

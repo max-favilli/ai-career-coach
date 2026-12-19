@@ -1,0 +1,4 @@
+interface:
+  display_name: "Assisted Application"
+  short_description: "Fill an application form with you; you submit"
+  default_prompt: "Use $ai-career-coach:apply to help me fill in the application form for the role I analyzed."

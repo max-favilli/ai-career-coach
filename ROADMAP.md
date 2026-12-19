@@ -89,6 +89,12 @@
 - [ ] Optional read-only mailbox reconciliation: close rows on rejections, surface invitations
 - [ ] Weekly summary: funnel numbers (found, screened, analysed, applied, interviews) and what the filters are costing
 
+## Phase 3d: Assisted application
+
+- [x] `/apply` — fill an application form with the user in their own browser; the user gives consent and submits; every answer recorded
+- [ ] Manual smoke tests of `/apply` in Claude Code with Claude in Chrome (see `CONTRIBUTING.md`), on a local test form and on two or three applicant systems
+- [ ] Check which browser-control tools Codex sessions offer, and test `/apply` there
+
 ## Phase 4: Community & Distribution
 
 - [x] Submit to official Claude Code marketplace (Anthropic review) — submitted 2026-06-05, awaiting review

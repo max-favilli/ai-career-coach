@@ -8,7 +8,7 @@ description: "Show and maintain pipeline.md, the one file that tracks every job 
 `pipeline.md` answers three questions at a glance: **what do I still have to decide**, **what have I sent and to whom**, and **what is over**. Every other skill writes to it: the hunt and `/screen` add to the Inbox, `/brief` triages, `/jd` fills the score, `/cv` fills the CV file name. This skill shows it and records the user's own actions.
 
 **Rules**
-- **Never apply and never contact anyone on the user's behalf.** "X applied" is the user reporting what they did.
+- **Never submit an application and never contact anyone on the user's behalf.** "X applied" is the user reporting what they did, also when `/apply` filled the form with them.
 - **The user must always know exactly what each company received.** Every application row records the CV file, the form answers and any figure stated.
 - **`pipeline.md` is irreplaceable working data.** Change it by small, located edits written through a temp file and moved into place. Never regenerate it from memory, never reorder a table the user did not ask you to reorder (except: the Queue stays sorted by score).
 - If the workspace's `CLAUDE.md` (`AGENTS.md` in Codex) says the queue lives in another file or that `pipeline.md` has its own layout, follow that and do not restructure.
@@ -77,7 +77,7 @@ If the user asks "what's my status" or "overview", add the workspace overview: e
 ### "X applied"
 
 1. Find the Queue row. If there is none, check `jd-log.md` and `jd-analysis/` and build the Live row from there.
-2. Ask what was submitted, ONE question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat), skipping what the user already said:
+2. If `/apply` left a record for this role (`interviews/{company}-application-{date}.md`), read it first: it holds the channel, the CV file, the form answers and the figure. Ask only whether anything was changed before submitting, set the record's status to applied, and point "What they received" to it. Otherwise ask what was submitted, ONE question at a time (in Claude Code use the AskUserQuestion tool; in Codex use its interactive user-input tool only when available in the current mode, following its option limits; otherwise ask directly in chat), skipping what the user already said:
    - Which channel? (company portal / the job board's own form / email to a person / through a recruiter)
    - Which CV file went out? (default: the row's Tailored CV)
    - Was a salary figure asked, and what was entered? Any other form answers worth remembering (notice period, location, right to work, free-text questions)?
