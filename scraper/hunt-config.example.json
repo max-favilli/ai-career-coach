@@ -8,7 +8,7 @@
   "_comment_run": "hours: how far back a keyword search looks (only LinkedIn searches by date; a career site always lists every open job). hours_once: a wider window for ONE run, for example 96 after a few days without a run; 0 = off. The script never changes this file: it notes the use in scraper/hunt/state.json, so the first run after you save the file uses the wide window and later runs do not. Saving the file again with the key still set arms it again, so set it back to 0 when you next edit. max_detail_fetches: cap on full-posting fetches per run; what is left over is queued for the next run. detail_delay: seconds between fetches.",
 
   "sources": {
-    "_comment": "Career sites are the default source: public job-board APIs published by the applicant-tracking vendors. 'board' is the slug in the company's careers URL (boards.greenhouse.io/<board>, jobs.lever.co/<board>, jobs.ashbyhq.com/<board>, apply.workable.com/<board>). A Lever board whose careers address is jobs.eu.lever.co/<board> needs \"region\": \"eu\". location_match is an optional regex: jobs elsewhere are ignored.",
+    "_comment": "Career sites are the default source: public job lists published by the applicant-tracking vendors. 'board' is the name in the company's careers address (boards.greenhouse.io/<board>, jobs.lever.co/<board>, jobs.ashbyhq.com/<board>, apply.workable.com/<board>, <board>.jobs.personio.de, <board>.teamtailor.com). A Lever board whose careers address is jobs.eu.lever.co/<board> needs 'region': 'eu'. A Teamtailor career site on the company's own domain takes the whole host name as its board (careers.example.com). A Personio entry may carry 'language' (default 'en'). A Personio or Teamtailor career site that asks in its robots.txt not to be used as input for AI models is not read. To find out which system a company uses, run the script with --probe-boards and the company names. location_match is an optional regex: jobs elsewhere are ignored.",
     "ats": {
       "location_match": "europe|emea|remote|germany|france|spain|italy|netherlands|portugal",
       "companies": [
@@ -16,7 +16,10 @@
         {"ats": "lever", "board": "anotherexample", "name": "Another Example"},
         {"ats": "lever", "board": "euexample", "region": "eu", "name": "EU-hosted Example"},
         {"ats": "ashby", "board": "ThirdExample", "name": "Third Example"},
-        {"ats": "workable", "board": "fourth-example-1", "name": "Fourth Example"}
+        {"ats": "workable", "board": "fourth-example-1", "name": "Fourth Example"},
+        {"ats": "personio", "board": "fifthexample", "name": "Fifth Example"},
+        {"ats": "teamtailor", "board": "sixthexample", "name": "Sixth Example"},
+        {"ats": "teamtailor", "board": "careers.seventhexample.com", "name": "Seventh Example"}
       ]
     },
     "linkedin": {
@@ -55,8 +58,9 @@
 
   "location_rules": [
     {
-      "_comment": "A posting in a matching location is dropped unless it states at least this salary in this currency AND contains the phrase. Leave out require_salary_min or require_phrase to check only the other.",
+      "_comment": "A posting in a matching location is dropped unless it states at least this salary in this currency AND contains the phrase. Leave out require_salary_min or require_phrase to check only the other. only_if_all_locations_match: true means the rule only concerns a posting when every place it names matches, so a posting open in several countries ('Portugal; Spain; United States') is kept; false or absent means one matching place is enough.",
       "match": "united states|\\busa\\b",
+      "only_if_all_locations_match": true,
       "require_salary_min": 200000,
       "currency": "USD",
       "require_phrase": "sponsor|relocation",

@@ -239,7 +239,7 @@ It tailors the headline, summary, bullet selection, and emphasis to match. Outpu
 
 `/hunt` sets up a small Python script (`scraper/job_hunter.py`) that your operating system's scheduler runs once a day:
 
-1. **Discover** — it lists the open jobs on the career sites of companies you choose (Greenhouse, Lever, Ashby and Workable boards, through the vendors' public job-board APIs) and, if you opt in, searches LinkedIn's public job pages for your target titles.
+1. **Discover** — it lists the open jobs on the career sites of companies you choose (Greenhouse, Lever, Ashby, Workable, Personio and Teamtailor boards, through the job lists these vendors publish) and, if you opt in, searches LinkedIn's public job pages for your target titles.
 2. **Filter** — it removes everything already seen, then applies your rules without any AI cost: title level and field, posting language, required languages, location rules, stated salary under your floor.
 3. **Screen** — the survivors are read by Claude against a one-page digest of your encyclopedia and your own screening criteria: *strong*, *worth a look* or *skip*, with one line of reasoning each.
 4. **Queue** — strong and worth-a-look postings land in the Inbox of `pipeline.md`. `/brief` triages them each morning; you decide: `/jd`, `/cv`, apply, or pass.

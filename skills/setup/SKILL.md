@@ -249,6 +249,7 @@ Save to `encyclopedia/career-encyclopedia.md` with this structure:
 - Salary minimum:
 - Location preferences:
 - Company size/stage preference:
+- Target companies:
 
 ## Key Stories & Differentiators
 (leadership stories, crisis management, unique achievements — added over time through /add-to-encyclopedia)
@@ -263,11 +264,16 @@ Ask: "Would you like to define your scoring dimensions now? Dimensions are the c
 
 If yes, tell the user to run `/dimensions`.
 
-### Step 7: Offer the automated hunt
+### Step 7: Offer the automated hunt and ask for target companies
 
 Ask: "Would you like me to look for jobs for you every day? The hunt watches the career sites of companies you choose (and, if you opt in, LinkedIn), filters postings with your rules, and puts the ones worth a decision into your pipeline."
 - Options: "Yes, set it up" / "Later, I'll run /hunt when I'm ready" / "No, I'll bring my own job postings"
 
-If yes, tell the user to run `/hunt` (it needs Python 3.9+ on this machine). Do not start it inside `/setup`: it is its own interview.
+Unless the answer was "No", ask one more question: "Which companies would you like to work for? Name as many as you like, or I can propose a list from your profile when the hunt is set up."
+- Options: "I will name some now" / "Propose a list later, in /hunt" / "Skip"
+
+Write the answer to the encyclopedia, under Career Aspirations, on the line `Target companies:`: the names exactly as given, and the words `propose a list in /hunt` if the user asked for that. In an encyclopedia that already existed, add or fill only that line and change nothing else. `/hunt` starts its watchlist from this line. Do not look the companies up now, and do not judge the list: testing which career sites can be read is part of `/hunt`.
+
+If the user wants the hunt, tell them to run `/hunt` (it needs Python 3.9+ on this machine). Do not start it inside `/setup`: it is its own interview.
 
 Print a summary of what was created (naming the instruction file that was written: `CLAUDE.md` or `AGENTS.md`), what was left untouched (an existing encyclopedia, everything outside the markers), which lines were added to `.gitignore` if the workspace is a git repository, and what commands are available.
