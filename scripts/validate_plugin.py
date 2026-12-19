@@ -13,6 +13,7 @@ import yaml
 SKILLS = {
     "setup", "dimensions", "screen", "jd", "cv", "cover-letter",
     "add-to-encyclopedia", "hunt", "brief", "pipeline", "prep", "rehearse",
+    "apply",
 }
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SEMVER = re.compile(

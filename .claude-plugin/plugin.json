@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "ai-career-coach",
   "version": "1.2.0",
-  "description": "AI career coach that builds a deep, persistent understanding of your career. Finds jobs for you every day, scores them against your profile, conducts gap interviews, generates tailored CVs, tracks every application and prepares you for interviews. Every interaction enriches your profile, so the 10th CV is dramatically better than the first. It never applies or contacts anyone for you.",
+  "description": "AI career coach that builds a deep, persistent understanding of your career. Finds jobs for you every day, scores them against your profile, conducts gap interviews, generates tailored CVs, tracks every application and prepares you for interviews. Every interaction enriches your profile, so the 10th CV is dramatically better than the first. It can fill an application form with you in your own browser; it never submits an application or contacts anyone for you.",
   "homepage": "https://github.com/max-favilli/ai-career-coach/blob/main/README.md",
   "author": {
     "name": "Max Favilli",

@@ -8,7 +8,7 @@ A plugin for Claude Code and Codex that turns your AI assistant into your long-t
 
 > **What's new in 1.1** (December 2026): the plugin now works before and after the CV. `/hunt` finds postings for you every day and screens them against your profile. `/brief` and `/pipeline` keep one queue of decisions and a record of what every company received. `/prep` and `/rehearse` get you ready for the interview. It still never applies for you and never contacts anyone. See the [command reference](COMMANDS.md) and the [changelog](CHANGELOG.md).
 
-> **Coming in 1.2: Codex support**, contributed by Mazen Alsenih. The same twelve skills and the same career files work in Claude Code and in Codex. See [Using it in Codex](#using-it-in-codex).
+> **Coming in 1.2: Codex support**, contributed by Mazen Alsenih. The same skills and the same career files work in Claude Code and in Codex. See [Using it in Codex](#using-it-in-codex).
 
 ## What it does
 
@@ -157,7 +157,7 @@ codex plugin add ai-career-coach@ai-career-coach-marketplace
 
 If the marketplace name is already registered from another source, remove that registration first. Installing copies the plugin into a cache: reinstall after an edit and start a new session. For Claude Code, `claude --plugin-dir /absolute/path/to/ai-career-coach` loads the checkout directly for one session.
 
-The package checks (both manifests, the twelve skills and their Codex metadata):
+The package checks (both manifests, the skills and their Codex metadata):
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -180,6 +180,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the manual smoke tests in both hosts 
 | `/screen` | Quick pre-filter for a batch of job-posting links you found yourself: scrape, check for repeats, rank, queue the survivors. |
 | `/hunt` | Set up, run and tune the automated daily job hunt. An interview defines your searches, filters, sources, screening model and cost cap. |
 | `/brief` | The morning briefing: reads the hunt's digest, checks for repeats, triages the Inbox and shows your decision queue as one table. |
+| `/apply` | Fill an application form with you in your own browser, for one role you name: CV uploaded, answers from your encyclopedia, every value shown for review. You give consent and click Submit. Needs a browser-control tool (in Claude Code: Claude in Chrome). |
 | `/pipeline` | Show and update `pipeline.md`: what is awaiting a decision, what was sent to whom, what closed. Understands "X applied", "pass X", "X is closed". |
 | `/prep` | Prepare for an interview or screening call, written for speaking. Afterwards, records what was said on the call. |
 | `/rehearse` | Mock interview from your prep document: one question at a time, feedback on length, theme, wording and honesty, then the follow-up probe. |
@@ -266,6 +267,18 @@ Postings close fast, often within days. `python -X utf8 scraper/job_hunter.py --
 
 Before anything is analysed, the plugin checks for repeats: job boards repost the same role under a new id, and applying twice by accident helps nobody.
 
+### Filling the application form (optional)
+
+A form is twenty minutes of typing what your encyclopedia already knows, with two or three questions in it that matter: the salary field, the start date, a degree level the form forces you to pick. `/apply` does the typing with you, in your own browser, and stops at those questions to ask you.
+
+- **It checks for a browser first.** It needs a browser-control tool connected to your own browser (in Claude Code: the Claude in Chrome extension). If none is connected it says so at once and offers an application pack instead: the CV file and a sheet of answers to paste in by hand.
+- **It uploads the CV first**, because many applicant systems read it and overwrite the form, then corrects what the system misread.
+- **It never guesses.** What is not in your records becomes one question to you.
+- **It leaves the decisions to you.** You sign in, pass robot checks, tick every consent box and click Submit. It shows you one table of every value before you do, and marks the values it chose itself.
+- **It writes down what the company receives** before you submit, in `interviews/`.
+
+Some job sites forbid automated form filling in their terms. `/apply` says so before it starts, works on one form at a time at your request, and never runs unattended.
+
 ### Interview preparation
 
 `/prep` writes the preparation document for a specific call with a specific person. It is built on one idea: an interview is a conversation, and an answer longer than about 40 seconds turns it into a speech that nobody follows. So every prepared answer has:
@@ -326,7 +339,7 @@ The encyclopedia is the compounding asset. Every conversation makes it richer.
 - **Never fabricate.** Strategic representation is OK. Lying is not.
 - **Your voice, not corporate boilerplate.** The CV should sound like you, not a template.
 - **One question at a time.** All interactions use interactive questions with pre-baked options. No walls of text.
-- **You apply, you write, you decide.** The plugin finds, analyses, drafts and prepares. It never submits an application and never contacts anyone.
+- **You apply, you write, you decide.** The plugin finds, analyses, drafts and prepares, and can fill a form with you. It never submits an application and never contacts anyone.
 
 ## Requirements
 
@@ -334,6 +347,7 @@ The encyclopedia is the compounding asset. Every conversation makes it richer.
 - The screening step of `/hunt` needs the Claude Code CLI on the machine, also when you use Codex (without it, the hunt runs with screening off)
 - Node.js (optional, for automated PDF generation via `npx md-to-pdf`)
 - A browser (fallback for PDF generation — the styled HTML prints cleanly)
+- A browser-control tool connected to your own browser, such as the Claude in Chrome extension (only for `/apply`; without it you get an answer sheet to paste in by hand)
 - Python 3.9+ with `pip install requests beautifulsoup4` (only for `/hunt`, `/screen` and LinkedIn links in `/jd`)
 
 ## Author

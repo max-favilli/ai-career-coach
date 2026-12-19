@@ -8,7 +8,7 @@ AI Career Coach is a plugin that runs on your local machine, through the host yo
 
 ## What goes out to the internet, and when
 
-The plugin's commands make network requests in the situations below, and in no others. None of them sends your name, your CV, your encyclopedia or any other personal data to the site that is read. The sites see the requests coming from your own internet connection, as they would if you browsed them.
+The plugin's commands make network requests in the situations below, and in no others. With one exception, none of them sends your name, your CV, your encyclopedia or any other personal data to the site that is read. The exception is `/apply`, whose purpose is to enter your details into an employer's application form: see [Filling an application form](#filling-an-application-form-apply-if-you-use-it). The sites see the requests coming from your own internet connection, as they would if you browsed them.
 
 | When | What is requested | From whom |
 |---|---|---|
@@ -19,11 +19,14 @@ The plugin's commands make network requests in the situations below, and in no o
 | `/hunt` setup, for each company you ask it to watch | The company's careers page, and one test call to its job board | The company's site; Greenhouse, Lever, Ashby or Workable |
 | The hunt script, each time it runs | Described in the next section | Greenhouse, Lever, Ashby, Workable; linkedin.com only if you switched it on |
 | The open-posting check (`--check-open`, run by `/hunt` and `/brief`) | The job boards of the postings in your queue. LinkedIn pages only if the LinkedIn source is on, or if you add `--include-linkedin`. | The same sites |
+| `/apply`, for the one role you name | The application form, opened in a tab of your own browser. Your CV file and the answers shown to you are entered into it. Nothing is submitted by the plugin. | The employer's site, the applicant system it uses, or the job board's own form |
 | `/cv`, when it makes the PDF with `npx md-to-pdf` | The `md-to-pdf` package, the first time it is used | The npm registry |
 
 The screening step of the hunt also calls your Claude provider, whichever host you use: see below.
 
 `/setup`, `/dimensions`, `/add-to-encyclopedia`, `/cover-letter`, `/pipeline` and `/rehearse` make no network requests of their own.
+
+If a mail tool is connected to your session and you say yes, `/apply` looks for the employer's confirmation email, read-only. It never sends, answers or files a message.
 
 Nothing in the plugin logs in to LinkedIn. `scraper/linkedin_jd_scraper.py` has no cookie or login option.
 
@@ -40,6 +43,20 @@ The hunt is optional. It is the only part of the plugin that makes requests with
 **LinkedIn.** The LinkedIn source is off by default. Automated access is against LinkedIn's User Agreement even for public pages; enabling it is your own decision and at your own risk. With the source off, the script requests nothing from LinkedIn, not even when it checks whether the postings in your queue are still open (unless you add `--include-linkedin` yourself). `/jd` and `/screen` read a LinkedIn link only when you paste one, and say so first.
 
 **It never applies to a job and never contacts anyone.**
+
+## Filling an application form (`/apply`), if you use it
+
+`/apply` is optional and runs only when you ask for it, for one role you name. It works through a browser-control tool connected to your own browser; without one it opens nothing and only prepares a sheet of answers in your workspace.
+
+**What it enters, and where.** Into the application form of that one employer: your tailored CV file and the answers the form asks for (for example your name, contact details, work history, education, languages, a salary figure, a start date). The answers come from your encyclopedia and from what you tell it during the session. It shows you every value in one table before you submit. Identity, tax and bank numbers are never typed by it. A date of birth or home address is entered only if you give it for that form, and is used for that application only.
+
+**What it never does.** It never clicks Submit: until you do, the employer has received nothing beyond what the page itself transmits while it is being filled (an uploaded file is usually sent to the site at upload). It never ticks a consent, privacy or terms box, never accepts more than necessary cookies, never types a password, never passes a robot check, and never writes to anyone.
+
+**What the host sees.** A browser-control tool reads the pages it works on, and what it reads is processed by your host product like any other tool output, under that product's terms. `/apply` opens a new tab for the form; keep other private content out of that tab.
+
+**What is stored, locally only.** `interviews/{company}-application-{date}.md` in your workspace: every field and value, the CV file name and the status.
+
+**Terms of the job sites.** Some sites forbid automated form filling. `/apply` tells you so before it starts; going on is your decision.
 
 ## Interview preparation (`/prep`)
 

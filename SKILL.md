@@ -14,13 +14,14 @@ Your long-term career positioning partner. This plugin helps you:
 5. **Grow your profile over time** — add new content from CVs, LinkedIn exports, or notes (`/add-to-encyclopedia`)
 6. **Find jobs automatically** — a daily hunt over company career sites (and, opt-in, LinkedIn), filtered by your rules and screened against your profile (`/hunt`), with a morning briefing (`/brief`) and a quick manual pre-filter for links you find yourself (`/screen`)
 7. **Never lose track** — one pipeline file with the decision queue, live applications and exactly what each company received (`/pipeline`)
-8. **Prepare to speak, not just to answer** — an interview preparation document built for saying out loud, a record of every call (`/prep`), and a mock interview with measured feedback (`/rehearse`)
+8. **Fill the application form together** — in your own browser, from your encyclopedia, with every value shown for review; you give consent and click Submit (`/apply`, needs a browser-control tool such as Claude in Chrome)
+9. **Prepare to speak, not just to answer** — an interview preparation document built for saying out loud, a record of every call (`/prep`), and a mock interview with measured feedback (`/rehearse`)
 
-The plugin never applies to a job and never contacts anyone: those are always your own acts.
+The plugin never submits an application and never contacts anyone: those are always your own acts.
 
 ## Getting Started
 
-Open a dedicated career workspace and ask to set up the career coach: `/setup` creates your workspace and builds your career encyclopedia through an interactive interview. In Claude Code, invoke `/ai-career-coach:setup`; in Codex, invoke `$ai-career-coach:setup`. The same twelve skills support both hosts and natural-language requests.
+Open a dedicated career workspace and ask to set up the career coach: `/setup` creates your workspace and builds your career encyclopedia through an interactive interview. In Claude Code, invoke `/ai-career-coach:setup`; in Codex, invoke `$ai-career-coach:setup`. The same skills support both hosts and natural-language requests.
 
 Setup writes its guidance to `CLAUDE.md` for Claude Code or `AGENTS.md` for Codex, inside a marked block, preserving existing instructions. Career files belong to the user's workspace, never the installed plugin directory. Read the relevant skill under `skills/` for its workflow.
 

@@ -56,9 +56,9 @@ class PluginValidationTests(unittest.TestCase):
     def test_complete_package_passes(self):
         validate_plugin(self.root)
 
-    def test_inventory_is_the_twelve_skills(self):
-        self.assertEqual(len(SKILLS), 12)
-        for name in ("hunt", "brief", "pipeline", "prep", "rehearse"):
+    def test_inventory_is_the_thirteen_skills(self):
+        self.assertEqual(len(SKILLS), 13)
+        for name in ("hunt", "brief", "pipeline", "prep", "rehearse", "apply"):
             self.assertIn(name, SKILLS)
 
     def test_unlisted_skill_directory_fails(self):
