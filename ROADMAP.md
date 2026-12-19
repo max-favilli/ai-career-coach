@@ -81,7 +81,9 @@
 
 ## Phase 3c: Next for the hunt
 
-- [ ] More career-site sources (SmartRecruiters, Teamtailor, Personio, Workday where a public feed exists)
+- [x] More career-site sources: Personio and Teamtailor (SmartRecruiters and Recruitee looked at and left out, see COMMANDS.md; Workday has no public list)
+- [x] `--probe-boards`: test which system publishes a company's jobs; `/hunt` proposes a watchlist from the profile and `/setup` asks for target companies
+- [x] Location rules that only concern postings open in one place (`only_if_all_locations_match`)
 - [ ] Discover a company's board automatically from its careers URL
 - [ ] Apply-delay warnings in `/brief` driven by `--check-open` history
 - [ ] Optional read-only mailbox reconciliation: close rows on rejections, surface invitations

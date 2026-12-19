@@ -114,6 +114,7 @@ Questions 1 to 3 are skipped when you already have an encyclopedia.
 3. **If you start from scratch**, it interviews you section by section: personal details, education, each role (company, title, dates, location, what you built or led, team size, technologies, why you left), side projects, technology skills, career aspirations.
 4. "Would you like to define your scoring dimensions now?" If yes, it tells you to run `/dimensions`.
 5. "Would you like me to look for jobs for you every day?" (yes, set it up / later / no, I will bring my own postings). If yes, it tells you to run `/hunt`. It does not start the hunt setup itself.
+6. Unless you said no: "Which companies would you like to work for?" (I will name some now / propose a list later, in `/hunt` / skip). The names go into the encyclopedia under Career Aspirations, on the line "Target companies". `/hunt` starts its watchlist from them.
 
 #### What it reads
 
@@ -341,7 +342,7 @@ It also starts when you say "find jobs for me", "set up the job search" or "auto
 
 **Tune.** Tell it what went wrong and it finds the posting and works out where the mistake happened:
 
-- *Never found*: a search title, a location or a company is missing. It edits `scraper/hunt-config.json`.
+- *Never found*: a search title, a location or a company is missing. It edits `scraper/hunt-config.json`. For a company it first tests the board with `--probe-boards`.
 - *Dropped by a filter*: it loosens or tightens the rule in `scraper/hunt-config.json`, tests the change with a dry run, and tells you how many of your saved postings the change affects before keeping it. The dry run measures both directions, over one day or over the last days you ask for (up to 30): postings that passed and would now be dropped, and postings a rule filter dropped that would now pass. For a title rule it also runs the title rules over every title the script remembers, and counts how many would flip each way. What it cannot measure is listed under `--dry-run` in [The hunt script reference](#the-hunt-script-reference).
 - *Recorded as a duplicate*: the posting was already on record under another id. A new id counts as a duplicate in two cases: its company and title match a posting that was kept (screened, analysed or queued), or its company, title and location match a posting a filter dropped or another new posting of the same run. The same title in another city is therefore read again when the earlier one was filtered, because a location or language rule may drop one country and keep another. If a duplicate was a real second seat, the digest gives you the link, and you run `/jd` on it yourself.
 - *Wrong verdict from the model*: a rule of judgement is missing or unclear. It adds one dated, concrete rule to `screening-criteria.md`.
@@ -366,10 +367,10 @@ Setup asks these, one at a time, each with options drawn from your encyclopedia:
 3. **Locations.** Where to search, and whether any place has different terms.
 4. **Languages.** Should postings written in a language you do not work in be dropped? Should postings that require a language you do not speak be dropped? Is any location exempt?
 5. **Salary floors.** A posting that states a salary under your floor is dropped. An unstated salary is neutral. Does any country have a different floor?
-6. **Location rules**, only if relevant. For example a country that only works for you above a certain salary and with visa sponsorship.
+6. **Location rules**, only if relevant. For example a country that only works for you above a certain salary and with visa sponsorship. Such a rule is written so that it only concerns postings open in that country alone: a posting you could also do from elsewhere is kept.
 7. **Hard disqualifiers.** Anything that should drop a posting before the model reads it.
 8. **Company size and other rules of judgement.** Too small, too early, industries to avoid, the kind of role that is a trap for you.
-9. **Sources.** The companies you would like to work for. Then LinkedIn, on or off, after the warning quoted under "Good to know".
+9. **Sources.** The companies you would like to work for: you name them, or it proposes a list from your profile, or both. It then tests which of them have a career site the script can read, checks that each board really is that company, and shows you one table to approve, with the companies it could not add and why. Then LinkedIn, on or off, after the warning quoted under "Good to know".
 10. **Screening and cost.** Screening on or off? Your answer is written to the configuration as `screen_enabled`, so the scheduled run needs no flag. Which model (a small, cheap model / my default model / let me name one)? How many postings may one run screen at most (20 / 40 / 80 / no cap)? It states the worst-case cost of the cap you choose. Postings over the cap are not lost: a screening-only run picks them up.
 11. **Schedule.** Daily, at what time.
 
@@ -423,7 +424,8 @@ Coach: Changed: one pattern added to title_skip in scraper/hunt-config.json.
 - **Requirements.** Python 3.9 or newer, and `pip install requests beautifulsoup4`. Screening also needs the Claude command-line tool on the same machine.
 - **Cost.** The rule filters are free. Screening runs on your own Claude account each time the hunt runs. As a guide from the skill: a run that screens 20 to 60 postings has cost roughly 1.50 to 3 US dollars with a large model, and a fraction of that with a small one. With screening off you get a free digest of everything that passed the rule filters, to read by hand.
 - **LinkedIn is opt-in.** Before asking, `/hunt` says this, in these words: "LinkedIn search finds far more postings, but automated access is against LinkedIn's User Agreement even though the pages are public and no login is used. If you turn it on, it is for personal, low-volume use and at your own risk. The script keeps long delays and never runs twice at once." It is never switched on without your explicit answer.
-- **Only four career-site systems are supported**: Greenhouse, Lever (including boards hosted in the EU, at `jobs.eu.lever.co`), Ashby and Workable. `/hunt` tells you which of your companies could not be added.
+- **Six career-site systems are supported**: Greenhouse, Lever (including boards hosted in the EU, at `jobs.eu.lever.co`), Ashby, Workable, Personio and Teamtailor. `/hunt` tests your companies with the script's `--probe-boards` flag and tells you which could not be added. A Personio or Teamtailor career site that asks in its `robots.txt` not to be used as input for AI models is not read.
+- **What a watchlist adds.** Most senior roles on these boards also reach LinkedIn. The watchlist shows them days earlier, and it shows the ones that never get there. The first run after you add companies reads every open job of each of them once, so that run screens more postings, and costs more, than a normal day.
 - **A missed day.** Career sites lose nothing: they always list every open job of a company. LinkedIn is searched by date. Its look-back window (48 hours by default) covers one missed day. After a longer gap, ask for one run with a wider window.
 - **Its limits.** The hunt finds what its searches and watchlist cover, nothing else. A weekly look at your favourite sources by hand is still worth it. Screening is a pre-filter: `/jd` verdicts have overturned screening verdicts in both directions. With LinkedIn on, rate limits are normal: a slow run is not a stuck run.
 - **The first run.** With LinkedIn on, the supervised first run can take an hour or more because of the delays. Career sites take about a minute.
@@ -1226,13 +1228,17 @@ python -X utf8 scraper/job_hunter.py [flags]
 | `--mark` | With `--check-open`: write a warning mark and `closed <date>` into the Recommendation cell of each closed row. This rewrites the queue file, so the check takes the hunt's lock for its whole length. While a hunt is running it does not start: it prints "A hunt is running" and exits with code 2. While it runs, a hunt does not start either. | `python -X utf8 scraper/job_hunter.py --check-open --mark` |
 | `--include-linkedin` | With `--check-open`: request LinkedIn links even though the LinkedIn source is off in the configuration. See the LinkedIn warning below before you use it. | `python -X utf8 scraper/job_hunter.py --check-open --include-linkedin` |
 | `--force-unlock` | Take over the lock of a crashed run. Works for a run and for `--check-open --mark`. | `python -X utf8 scraper/job_hunter.py --force-unlock` |
+| `--probe-boards COMPANIES` | No hunt. For each company it asks every supported career-site system whether it publishes a board under that name. COMPANIES is a comma-separated list, or a file with one company per line. After a colon you can give the board names to try ("Example Company: examplecompany example-co"); otherwise they are guessed from the company name. For each board that answers it prints the number of open jobs, the name the board gives for itself where the system has one, three sample titles and locations, and the entry for `sources.ats.companies`. It reads public job lists only: no model call, no lock, nothing written, your configuration untouched. It works before a configuration exists. | `python -X utf8 scraper/job_hunter.py --probe-boards "Example Company, Another Example"` |
+| `--location-match REGEX` | With `--probe-boards`: also count the jobs whose location matches this pattern. The default is `sources.ats.location_match` from your configuration, if there is one. | `python -X utf8 scraper/job_hunter.py --probe-boards companies.txt --location-match "france"` |
+| `--out FILE` | With `--probe-boards`: also write the result to FILE as JSON: the entries that answered with their counts and samples, and the companies without a board. | `python -X utf8 scraper/job_hunter.py --probe-boards companies.txt --out probe.json` |
 | `-h`, `--help` | Show the list of flags and exit. | `python -X utf8 scraper/job_hunter.py --help` |
 
 Notes:
 
 - `-X utf8` is an option of Python itself, not of the script. The hunt skill uses it in every command, so that Python reads and prints UTF-8 text on every system.
 - `--hours` only matters for sources that search by date, which today means LinkedIn. A career site always returns all of the company's open jobs, and step 2 removes the ones already seen.
-- `--check-open` can check links to the four supported career-site systems, and LinkedIn links. Any other link is reported as "unknown".
+- `--check-open` can check links to the six supported career-site systems, and LinkedIn links. Any other link is reported as "unknown". A Teamtailor career site on the company's own domain is recognised by the job id in the link text (`tt-careers.example.com-123`), which is how the hunt writes it.
+- `--probe-boards` is a test, not a decision. The same board name can belong to another company: compare the board's own name and the sample titles with the company you mean before you add an entry. A board with no open job and no name is listed as empty and is not offered. One company costs about ten requests per board name tried, each to a different vendor, so fifty companies take several minutes. In a comma-separated list a comma starts the next company, so separate board names with a space; in a file a comma works too.
   - **LinkedIn links are only requested when the LinkedIn source is on** (`sources.linkedin.enabled`). With the source off, they are reported as "not checked (LinkedIn source is off)" and are never marked. `--include-linkedin` requests them anyway.
   - **A LinkedIn page with no apply button is reported as closed.** The public page, read logged out, never prints "Not currently accepting applications". A posting the employer has paused, or whose responses are managed off LinkedIn, simply loses its apply button. The script therefore treats a full page without that button as closed, so "closed" on a LinkedIn link can also mean "paused". A page that says "No longer accepting applications" or returns "not found" is closed too. A page that is too short to be a posting, or a failed request, is "unknown".
   - A career-site posting is closed when its id is no longer on the company's board.
@@ -1322,7 +1328,7 @@ Until this fix the first two reasons were called `title-not-leadership` and `tit
 
 | Key | Meaning | Default | Example |
 |---|---|---|---|
-| `sources.ats.companies` | Your watchlist. One entry per company: `ats` (`greenhouse`, `lever`, `ashby` or `workable`), `board` (the name in the careers address), an optional display `name`, and for a Lever board hosted in the EU (`jobs.eu.lever.co/<board>`) `"region": "eu"`. | empty list | `[{"ats": "greenhouse", "board": "examplecompany", "name": "Example Company"}]` |
+| `sources.ats.companies` | Your watchlist. One entry per company: `ats` (`greenhouse`, `lever`, `ashby`, `workable`, `personio` or `teamtailor`), `board` (the name in the careers address), an optional display `name`, and for a Lever board hosted in the EU (`jobs.eu.lever.co/<board>`) `"region": "eu"`. For a Teamtailor career site on the company's own domain, `board` is the host name (`careers.example.com`). A Personio entry may carry `"language"` (default `en`). | empty list | `[{"ats": "greenhouse", "board": "examplecompany", "name": "Example Company"}]` |
 | `sources.ats.location_match` | Optional pattern. Jobs whose location does not match are ignored, so a global board does not flood your queue. | not set (every location kept) | `"europe\|emea\|remote\|france"` |
 | `sources.linkedin.enabled` | Switches the LinkedIn source on. See the warning below. | `false` | `false` |
 | `keywords` | Search titles, grouped into categories you name. The category name is shown to the screener. Used only by sources that search by keyword (LinkedIn). | empty | `{"A_operations_leadership": ["Head of Operations", "Director of Operations"]}` |
@@ -1345,7 +1351,7 @@ Until this fix the first two reasons were called `title-not-leadership` and `tit
 | `languages.skip_when_required` | Drop postings that require these languages ("fluent Dutch", "Dutch C1"). "Dutch is a plus" does not count. | not set | `["Dutch"]` |
 | `languages.exempt_locations` | Places where neither language rule applies, as lower-case fragments of the location | not set | `["lisbon"]` |
 | `languages.required_phrases` | Extra phrases (patterns) that also mean "required", keyed by the language name exactly as written in `skip_when_required`. | empty | `{"Dutch": ["nederlands vereist"]}` |
-| `location_rules` | List of rules. A posting whose location matches `match` is dropped unless it states at least `require_salary_min` in `currency` and also contains `require_phrase`. Leave one of the two out to check only the other. `reason` names the drop. | empty list | `[{"match": "united states\|\\busa\\b", "require_salary_min": 200000, "currency": "USD", "require_phrase": "sponsor\|relocation", "reason": "us-without-salary-and-sponsorship"}]` |
+| `location_rules` | List of rules. A posting whose location matches `match` is dropped unless it states at least `require_salary_min` in `currency` and also contains `require_phrase`. Leave one of the two out to check only the other. `reason` names the drop. With `"only_if_all_locations_match": true` the rule only concerns a posting when every place it names matches `match`, so a posting open in several countries is kept. Places are separated by a semicolon, a middle dot, a slash or a line break; a comma-separated list is split only when it names two or more countries, because a comma usually sits inside one address. A list of cities in one field ("London, New York") cannot be told from "city, region" and stays one place. Without the key, one matching place is enough. | empty list | `[{"match": "united states\|\\busa\\b", "require_salary_min": 200000, "currency": "USD", "require_phrase": "sponsor\|relocation", "reason": "us-without-salary-and-sponsorship"}]` |
 | `keyword_skips` | List of rules. A posting is dropped when `pattern` is in the title (with `in_title` true), or appears at least `min_hits_in_text` times in the text. `reason` names the drop. | empty list | `[{"pattern": "examplevendor", "in_title": true, "min_hits_in_text": 3, "reason": "examplevendor-centred"}]` |
 | `salary_floor.default` | A posting that states a salary under this is dropped. An unstated salary is neutral. | not set (no check) | `100000` |
 | `salary_floor.currency` | Currency of the floor. `EUR`, `GBP`, `USD` and `CHF` are recognised by symbol as well as by code. | `EUR` | `"EUR"` |
@@ -1474,7 +1480,7 @@ When a run fails or looks wrong, read the end of `scraper/hunt/run.log` first:
 | `removed N filtered/ folders older than 30 days (retention_days)` | Old folders of rule-filtered postings were cleared away. | Nothing. Raise `retention_days` to keep them longer. |
 | `removed N entries older than D days from seen.json (seen_retention_days)` | You set `seen_retention_days`, and old filtered, duplicate or expired entries were removed. | Nothing. Set the key back to `null` to keep everything. |
 | `one-off window of Nh (hours_once) used for this run` | The run used `hours_once` from your configuration and noted it in `state.json`. | Set `hours_once` back to `0` when you next edit the configuration. |
-| `career site 'Name': FAILED` | The board could not be read. | Check the `ats` and `board` values of that company. |
+| `career site 'Name': FAILED` | The board could not be read, or the career site asks in its `robots.txt` not to be used as input for AI models (the message says which). | Check the `ats` and `board` values of that company; `--probe-boards` tests them. A site that refuses stays unread: look at it by hand. |
 | `no source enabled` | The watchlist is empty and LinkedIn is off. | Add companies with `/hunt`. |
 | `No scraper/hunt-config.json` | There is no configuration. | Run `/hunt`. |
 | `nothing new today` | The run worked and found nothing new. No digest section is written for that run. | Nothing. |
@@ -1482,7 +1488,7 @@ When a run fails or looks wrong, read the end of `scraper/hunt/run.log` first:
 
 ### Career-site sources
 
-The default source. The script reads the public job-board interfaces that four applicant-tracking vendors publish for listing a company's open jobs. No login is used.
+The default source. The script reads the public job lists that six applicant-tracking vendors publish for a company's open jobs. No login is used.
 
 | System | The careers address looks like | The script reads |
 |---|---|---|
@@ -1491,18 +1497,25 @@ The default source. The script reads the public job-board interfaces that four a
 | Lever, hosted in the EU | `jobs.eu.lever.co/<board>` | `https://api.eu.lever.co/v0/postings/<board>?mode=json`. The watchlist entry needs `"region": "eu"`. |
 | Ashby | `jobs.ashbyhq.com/<board>` | `https://api.ashbyhq.com/posting-api/job-board/<board>?includeCompensation=true` |
 | Workable | `apply.workable.com/<board>` | `https://apply.workable.com/api/v3/accounts/<board>/jobs`, then one more request per job for its text |
+| Personio | `<board>.jobs.personio.de` or `<board>.jobs.personio.com` | `https://<board>.jobs.personio.de/xml?language=en`, the XML feed of open positions that Personio documents for this purpose |
+| Teamtailor | `<board>.teamtailor.com`, or the company's own careers host | `https://<host>/jobs.rss`, the jobs feed that Teamtailor documents: the address of the jobs page with `.rss`, 100 jobs per request |
 
-**How to find a company's board name.** Open the company's careers page and click any job. Look at the address bar. If the address has one of the four shapes above, the part marked `<board>` is the board name. Copy it exactly as written. If you cannot find one of these shapes, ask `/hunt`: it looks the company up and tells you when it uses another system that cannot be watched yet.
+**How to find a company's board name.** Open the company's careers page and click any job. Look at the address bar. If the address has one of the shapes above, the part marked `<board>` is the board name. Copy it exactly as written. If you cannot find one of these shapes, ask `/hunt`: it looks the company up and tells you when it uses another system that cannot be watched yet.
 
-`/hunt` does this for you: it finds the careers address, reads the board name from it and verifies it with one call (for Greenhouse, `https://boards-api.greenhouse.io/v1/boards/<board>/jobs`). You can open that address in a browser yourself: a list of jobs means the name is right.
+`/hunt` does this for you. It tests each company with `--probe-boards`, which tries the company's name on every supported system, and for a company it does not find that way it reads the board name from the careers address. You can check a Greenhouse name yourself: open `https://boards-api.greenhouse.io/v1/boards/<board>/jobs` in a browser, and a list of jobs means the name is right.
 
 Good to know:
 
-- Job ids from career sites have the form `<prefix>-<board>-<id>` in lower case, with the prefix `gh`, `lv`, `ab` or `wk`. LinkedIn ids are plain numbers.
+- Job ids from career sites have the form `<prefix>-<board>-<id>` in lower case, with the prefix `gh`, `lv`, `ab`, `wk`, `ps` or `tt`. LinkedIn ids are plain numbers.
 - Workable does not include the job text in its list, so each Workable job that passes the title filters costs one download, counted against `max_detail_fetches`.
 - Where Ashby or Workable publish a salary, it is added to the posting text, so your salary floor can act on it.
 - Lever keeps some customers in an EU data centre. Their careers address starts with `jobs.eu.lever.co`, and their board does not exist on the global address: without `"region": "eu"` in the entry, the log shows `career site 'Name': FAILED` with "404". A queue link to `jobs.eu.lever.co` is recognised by itself when postings are checked for being open. This path was tested once against a live EU-hosted board on 2026-12-13.
-- More systems are on the roadmap (SmartRecruiters, Teamtailor, Personio, Workday), not in this release.
+- Where a posting is open in several places, the places are joined with a middle dot ("Lisbon · Madrid"). Location rules with `only_if_all_locations_match` rely on that.
+- Personio and Teamtailor career sites belong to the company, not to the vendor. Before reading one, the script reads the site's `robots.txt` once. If it carries the line `Content-Signal: ai-input=no`, the site is not read and the log says so: the hunt hands postings to a model, and that line asks for the content not to be used that way.
+- A Teamtailor career site on the company's own domain is given by its host name (`"board": "careers.example.com"`). Its links name no vendor, so the open-posting check recognises them by the job id the hunt writes as the link text.
+- Personio's feed names offices, not countries. For those boards `sources.ats.location_match` and your location rules see city names.
+- Personio and Teamtailor were tested against live public boards on 2026-12-19.
+- Two systems were looked at and left out. SmartRecruiters documents a public posting interface, but the `robots.txt` of that host asks every automated client except one named bot to stay out. Recruitee's careers interface still answers without a key, but its documentation says a key of the company's becomes mandatory in February 2027. Workday and company-built career sites publish no list of this kind.
 
 ### LinkedIn: opt-in, with a warning
 
@@ -1535,6 +1548,8 @@ There are 105 tests in `scraper/tests/test_job_hunter.py`. They use no network a
 They are hermetic. Every test runs in its own temporary folder with invented fixtures (profile, criteria, postings, queue), and every path of the script points into that folder. A guard watches the whole run: if a test opens, lists, creates, changes or deletes anything in your real workspace other than the code under test, the tests folder and `scraper/hunt-config.example.json`, or starts a process or a network connection, the run fails. Set the environment variable `HUNT_TEST_AUDIT=1` to print what was touched.
 
 They cover the LinkedIn card parser, the title filters and their reason names, language detection, required-language detection and extra phrases, location rules, salary parsing and floors, keyword skips, writing to the Inbox and its recommendation words, the open-posting check (LinkedIn on and off, the apply-button rule, the recorded time of the last check), the career-site helpers and the Lever EU addresses, configuration defaults (including that the example file is valid, agrees with the defaults in the code, and that LinkedIn is off by default), the screening switch, `hours_once` without writing the configuration, a complete run, duplicates, saving filtered postings, the dry run in both directions, a run without screening, `--screen-only` over 7 days with the cap, taking over a stale lock, and the screening cap. Since the review they also cover: a posting the model leaves out of its answer, a word that is not a verdict, the same company and title twice in one run, the lock around `--check-open --mark` and around the state file, the dry run over several days and its title section, the two retention keys, and singular and plural in the output.
+
+They also cover the Personio and Teamtailor feeds with invented feeds (parsing, paging, a site that refuses, board names that are not valid, a feed that declares a document type), the board probe and its report (a look-alike board, an empty board, a refused site, the output file), the company list of `--probe-boards`, and location rules limited to postings that are open in one place only.
 
 ## Files in your workspace
 
@@ -1628,7 +1643,7 @@ The model's answer left it out, used a word that is not a verdict, the call fail
 Run `python -X utf8 scraper/job_hunter.py --dry-run`. If it prints `claude: NOT FOUND`, set `claude_path` in `scraper/hunt-config.json` to the full path of the `claude` program.
 
 **A company could not be added to the watchlist.**
-Only Greenhouse, Lever, Ashby and Workable boards are supported. For other companies, look by hand and bring what you find to `/screen` or `/jd`. It lands in the same queue.
+Only Greenhouse, Lever, Ashby, Workable, Personio and Teamtailor boards are supported, and a Personio or Teamtailor career site can ask not to be read. For other companies, look by hand and bring what you find to `/screen` or `/jd`. It lands in the same queue.
 
 **The hunt keeps showing the wrong kind of role, or missed a good one.**
 Tell `/hunt` in plain words: "that should have been a skip", "why did it miss Northwind". It finds where the decision was made and changes the configuration or adds a rule to `screening-criteria.md`.
