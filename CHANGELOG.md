@@ -4,6 +4,30 @@ All notable changes to AI Career Coach are recorded in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are the ones in `.claude-plugin/plugin.json`. For what each command does and how to use it, see [COMMANDS.md](COMMANDS.md).
 
+## [Unreleased]
+
+The watchlist of company career sites becomes something the plugin helps you build, and two more career-site systems can be read.
+
+### Added
+
+- `/hunt` offers to propose a watchlist from your profile. It derives candidate companies from the encyclopedia, tests which of them have a career site the script can read, checks that each board really is that company, and shows one table to approve, with the companies it could not add and why. It still takes the companies you name. It also says what a watchlist is worth: most senior roles on these boards reach LinkedIn too, so the gain is seeing them earlier and seeing the ones that never get there; and the first run after companies are added screens every open posting once.
+- `/setup` asks which companies you would like to work for and records them in the encyclopedia under Career Aspirations, on the line "Target companies". `/hunt` starts its watchlist from that line.
+- `scraper/job_hunter.py --probe-boards`: for each company name, asks every supported career-site system whether it publishes a board under that name. It prints the number of open jobs, the name the board gives for itself where the system has one, three sample titles and locations (the same board name can belong to another company), and the watchlist entry. `--location-match` counts the jobs in your places; `--out` also writes the result as JSON. It reads public job lists only: no model call, no lock, nothing else written, and it works before a configuration exists.
+- Two more career-site systems: Personio (the XML feed of open positions) and Teamtailor (the jobs feed of the career site, also on the company's own domain: give the host name as the board). Both were tested against live public boards on 2026-12-19. Their job ids start with `ps-` and `tt-`.
+- Personio and Teamtailor career sites belong to the company. Before reading one, the script reads its `robots.txt` once, and does not read a site that carries `Content-Signal: ai-input=no`: the hunt hands postings to a model. The log and the probe say when a site was refused.
+- Location rules: `"only_if_all_locations_match": true` makes a rule concern a posting only when every place it names matches. A posting open in several countries ("Czechia; France; United Kingdom") is no longer dropped by a rule about one of them. Without the key a rule behaves as before.
+
+### Changed
+
+- Ashby postings that are open in several places now join them with a middle dot ("Lisbon · London · Madrid"); before, the secondary places were joined with commas. Location rules with the new option rely on it.
+- The open-posting check passes the text of a queue link to the career-site check, so that a Teamtailor career site on a company's own domain can be recognised by its job id.
+- `PRIVACY.md`, `COMMANDS.md`, `README.md` and `ROADMAP.md` name the six systems and describe the probe, the `robots.txt` check and the new rule option.
+
+### Not added, and why
+
+- SmartRecruiters: it documents a public posting interface, but the `robots.txt` of that host asks every automated client except one named bot to stay out.
+- Recruitee: its careers interface still answers without a key, but its documentation says a key of the company's becomes mandatory in February 2027.
+
 ## [1.2.0] - unreleased
 
 Codex support, contributed by Mazen Alsenih (#1). The same twelve skills and the same workspace files now work in Claude Code and in Codex. For a Claude Code user the commands are unchanged; what behaves differently is listed under Changed.
