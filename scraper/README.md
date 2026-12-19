@@ -25,6 +25,8 @@ These scripts power the automated job hunt of AI Career Coach: `/hunt`, `/brief`
    ```
 4. In your career workspace, ask for `/hunt`. It finds the scripts, interviews you for your search settings and writes the configuration.
 
+Shortcut for step 2: after step 1, ask for `/hunt` in your career workspace and tell it where you unpacked the repository. It copies the four items into place for you. It never downloads anything itself.
+
 To update later, repeat steps 1 and 2. Your settings (`scraper/hunt-config.json`) and everything the hunt has saved (`scraper/hunt/`, `scraper/digest/`) are separate files and stay as they are.
 
 ## What the scripts do, and do not do
