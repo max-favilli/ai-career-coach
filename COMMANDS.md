@@ -1,6 +1,6 @@
 # AI Career Coach: command reference
 
-This is the reference for version 1.1.0. The [README](README.md) explains the ideas. This file tells you what to type, what each command asks you, which files it touches and what comes back.
+This is the reference for version 1.1.0, with Codex invocation and screening-provider updates for 1.2.0. The [README](README.md) explains the ideas. This file tells you what to type, what each command asks you, which files it touches and what comes back.
 
 Every example below is invented. The candidate ("Sam Example") and the companies ("Northwind Robotics", "Fabrikam Health", "Contoso Logistics" and so on) do not exist.
 
@@ -12,7 +12,7 @@ Three rules hold for every command:
 
 You type commands in Claude Code, inside your workspace folder. Each command also starts when you say what you want in plain words ("analyze this job", "Northwind applied"). The phrases each command listens for are listed in its section.
 
-**In Codex** (from version 1.2.0) the commands are the same skills, and so are the files. Where this reference says `/jd`, type `$ai-career-coach:jd`, pick the skill in the skill picker, or say it in plain words; in Claude Code the namespaced form is `/ai-career-coach:jd`. `/setup` writes its instructions to `AGENTS.md` there instead of `CLAUDE.md`. One difference: the screening step of the hunt is run by the script through the Claude command-line tool, so without that tool the hunt runs with screening off (`screen_enabled` set to `false`, or `--no-screen`), and its digest lists candidates that were not screened. See [/hunt](#hunt).
+**In Codex** (from version 1.2.0) the commands are the same skills, and so are the files. Where this reference says `/jd`, type `$ai-career-coach:jd`, pick the skill in the skill picker, or say it in plain words; in Claude Code the namespaced form is `/ai-career-coach:jd`. `/setup` writes its instructions to `AGENTS.md` there instead of `CLAUDE.md`. Fresh `/hunt` setup saves its current host as the screening provider. Scheduled runs reuse the saved choice; existing configs without `screen_provider` retain Claude. See [/hunt](#hunt) and [screening provider details](docs/hunt-screening.md).
 
 ## Contents
 
@@ -315,7 +315,7 @@ Does this look correct? Anything to adjust?
 
 #### What it does
 
-Sets up and runs the automated job hunt. A script on your own machine runs once a day: it finds new postings on the career sites of companies you choose (and on LinkedIn, only if you switch that on), drops what you have already seen and what fails your rules, lets Claude screen the rest against your profile, and adds the ones worth a decision to the Inbox of `pipeline.md`.
+Sets up and runs the automated job hunt. A script on your own machine runs once a day: it finds new postings on the career sites of companies you choose (and on LinkedIn, only if you switch that on), drops what you have already seen and what fails your rules, lets the saved provider screen the rest against your profile, and adds the ones worth a decision to the Inbox of `pipeline.md`.
 
 #### When to use it
 
@@ -370,7 +370,7 @@ Setup asks these, one at a time, each with options drawn from your encyclopedia:
 7. **Hard disqualifiers.** Anything that should drop a posting before the model reads it.
 8. **Company size and other rules of judgement.** Too small, too early, industries to avoid, the kind of role that is a trap for you.
 9. **Sources.** The companies you would like to work for. Then LinkedIn, on or off, after the warning quoted under "Good to know".
-10. **Screening and cost.** Screening on or off? Your answer is written to the configuration as `screen_enabled`, so the scheduled run needs no flag. Which model (a small, cheap model / my default model / let me name one)? How many postings may one run screen at most (20 / 40 / 80 / no cap)? It states the worst-case cost of the cap you choose. Postings over the cap are not lost: a screening-only run picks them up.
+10. **Screening and cost.** Screening on or off? Your answer is written to the configuration as `screen_enabled`, so the scheduled run needs no flag. Which model (a small, cheap model / the CLI default model / let me name one)? How many postings may one run screen at most (20 / 40 / 80 / no cap)? The cap limits posting volume, not a guaranteed dollar cost. Postings over the cap are not lost: a screening-only run picks them up.
 11. **Schedule.** Daily, at what time.
 
 #### What it reads
@@ -389,7 +389,7 @@ Setup asks these, one at a time, each with options drawn from your encyclopedia:
 - `pipeline.md`: created with its three tables if missing.
 - `.gitignore`, if your workspace is a git repository: it makes sure `scraper/hunt-config.json`, `scraper/hunt/`, `scraper/digest/`, `scraper/screening-log.md`, `scraper/out/`, `screening-criteria.md`, `pipeline.md` and `interviews/` are ignored, and tells you if it added any. The rest of the personal paths (`encyclopedia/`, `jd-analysis/`, `tailored-cvs/`, `jd-log.md`, `dimensions.md`, `CLAUDE.md`) are added by `/setup`. If they are still missing, `/hunt` names them and offers to add them.
 - `scraper/hunt/hunt-config.backup-<date>.json`: a backup before each Tune edit.
-- If the script is not in your workspace yet, it copies `job_hunter.py`, `linkedin_jd_scraper.py`, the `sources/` folder and `hunt-config.example.json` from the plugin into `scraper/`.
+- If the script is not in your workspace yet, it copies `job_hunter.py`, `screening.py`, `linkedin_jd_scraper.py`, the `sources/` folder and `hunt-config.example.json` from the plugin into `scraper/`.
 
 What the script itself writes on each run is listed in [The hunt script reference](#the-hunt-script-reference).
 
@@ -419,9 +419,9 @@ Coach: Changed: one pattern added to title_skip in scraper/hunt-config.json.
 
 - **It never applies and never contacts anyone.** The hunt ends at a table.
 - **The script runs on your own machine.** It needs your workspace files and your own internet connection. The machine must be on at the scheduled time.
-- **The script holds nothing personal.** Your searches, floors and rules live in three files it only reads and never writes: `scraper/hunt-config.json`, `screening-criteria.md` and `scraper/hunt/profile.md`. What it has to remember between runs goes to `scraper/hunt/state.json`.
-- **Requirements.** Python 3.9 or newer, and `pip install requests beautifulsoup4`. Screening also needs the Claude command-line tool on the same machine.
-- **Cost.** The rule filters are free. Screening runs on your own Claude account each time the hunt runs. As a guide from the skill: a run that screens 20 to 60 postings has cost roughly 1.50 to 3 US dollars with a large model, and a fraction of that with a small one. With screening off you get a free digest of everything that passed the rule filters, to read by hand.
+- **The script holds nothing personal.** Your searches, floors and rules live in three files normal runs only read: `scraper/hunt-config.json`, `screening-criteria.md` and `scraper/hunt/profile.md`. What it has to remember between runs goes to `scraper/hunt/state.json`.
+- **Requirements.** Python 3.9 or newer, and `pip install requests beautifulsoup4`. Screening also needs the selected CLI (Claude Code or Codex), installed and authenticated on the same machine.
+- **Cost.** The rule filters are free. Screening uses the saved provider account and its usage limits or billing. Codex reports token usage without a dollar price, so its digest says model cost unavailable. With screening off you get a free digest of everything that passed the rule filters, to read by hand.
 - **LinkedIn is opt-in.** Before asking, `/hunt` says this, in these words: "LinkedIn search finds far more postings, but automated access is against LinkedIn's User Agreement even though the pages are public and no login is used. If you turn it on, it is for personal, low-volume use and at your own risk. The script keeps long delays and never runs twice at once." It is never switched on without your explicit answer.
 - **Only four career-site systems are supported**: Greenhouse, Lever (including boards hosted in the EU, at `jobs.eu.lever.co`), Ashby and Workable. `/hunt` tells you which of your companies could not be added.
 - **A missed day.** Career sites lose nothing: they always list every open job of a company. LinkedIn is searched by date. Its look-back window (48 hours by default) covers one missed day. After a longer gap, ask for one run with a wider window.
@@ -1190,7 +1190,7 @@ This part is for readers who are comfortable in a terminal. You do not need it t
 
 The script is `scraper/job_hunter.py`. It never applies to a job and never contacts anyone. It resolves all paths from its own location, so it can be started from any folder.
 
-**Requirements:** Python 3.9 or newer, `pip install requests beautifulsoup4`, and for the screening step the Claude command-line tool (`claude`) on the same machine.
+**Requirements:** Python 3.9 or newer, `pip install requests beautifulsoup4`, and for screening the saved provider’s authenticated CLI (`claude` or `codex`) on the same machine. See [screening requirements](docs/hunt-screening.md).
 
 ### What one run does
 
@@ -1201,7 +1201,7 @@ Before step 1, a run clears away what the retention settings allow: `scraper/hun
 3. **Title filters**: cheap pattern checks on the title, before anything is downloaded.
 4. **Fetch** the full posting where the source did not already deliver it (LinkedIn and Workable).
 5. **Rule filters** on the full text: posting language, required languages, location rules, keyword skips, a stated salary under your floor. Postings dropped here are saved under `scraper/hunt/<day>/filtered/`, so that a dry run can later measure a loosened rule.
-6. **Screen** (when `screen_enabled` is `true` in the configuration, or with `--screen`; never with `--no-screen`): the survivors go to `claude -p` in batches, together with `screening-criteria.md` and `scraper/hunt/profile.md`. Each posting gets a verdict (strong, look or skip) and one line. At most `max_screen_per_run` postings are screened. No posting leaves this step without a verdict: one that was over the cap, in a batch whose model call failed, left out of the model's answer, or answered with a word that is not a verdict, is marked `unscreened`. It is listed in the digest under "Not screened", gets a row in the screening log, and stays saved for `--screen-only`. The run log and the digest say how many were left and tell you to run `--screen-only`.
+6. **Screen** (when `screen_enabled` is `true` in the configuration, or with `--screen`; never with `--no-screen`): the survivors go to the saved provider (`claude -p` or `codex exec`) in bounded batches, together with `screening-criteria.md` and `scraper/hunt/profile.md`. Each posting gets a verdict (strong, look or skip) and one line. At most `max_screen_per_run` postings are screened. No posting leaves this step without a verdict: one that was over the cap, in a batch whose model call failed, left out of the model's answer, or answered with a word that is not a verdict, is marked `unscreened`. It is listed in the digest under "Not screened", gets a row in the screening log, and stays saved for `--screen-only`. The run log and the digest say how many were left and tell you to run `--screen-only`.
 7. **Output**: see "What a run writes".
 
 ### Command-line flags
@@ -1218,13 +1218,14 @@ python -X utf8 scraper/job_hunter.py [flags]
 | `--screen-only` | No search. Screen the saved postings of the last 7 days that have no verdict yet, newest first, up to `max_screen_per_run`. Use it after a failed model step or when a run reached the cap. Cannot be combined with `--no-screen`. | `python -X utf8 scraper/job_hunter.py --screen-only` |
 | `--no-screen` | No model call in this run (free). It wins over `--screen` and over `screen_enabled` in the configuration. | `python -X utf8 scraper/job_hunter.py --no-screen` |
 | `--max-fetch MAX_FETCH` | Cap on full-posting downloads for this run. Overrides `max_detail_fetches`. | `python -X utf8 scraper/job_hunter.py --max-fetch 50` |
-| `--dry-run` | Run the filters again, with the current configuration, over what earlier runs saved. No network, no model, no writes, no lock. Three parts. First the setup: sources, queue file, whether the profile and criteria files exist, where `claude` was found, the model, the cap, whether screening is on without a flag, and how many saved postings of the last 7 days have no verdict yet. Then the postings of one saved day (or of several, with `--days`): those that passed and those a rule filter dropped, with the number that would flip in each direction and their ids. Then the title rules over every entry of `seen.json` that carries a title: how many would flip in each direction, for the same days and for the whole file. It ends with what it cannot measure, and builds the screening prompt for the first batch. | `python -X utf8 scraper/job_hunter.py --dry-run` |
+| `--dry-run` | Run the filters again, with the current configuration, over what earlier runs saved. No network, no model, no writes, no lock. Three parts. First the setup: sources, queue file, whether the profile and criteria files exist, the saved provider and where its CLI was found, the model, the cap, whether screening is on without a flag, and how many saved postings of the last 7 days have no verdict yet. Then the postings of one saved day (or of several, with `--days`): those that passed and those a rule filter dropped, with the number that would flip in each direction and their ids. Then the title rules over every entry of `seen.json` that carries a title: how many would flip in each direction, for the same days and for the whole file. It ends with what it cannot measure, and builds the screening prompt for the first batch. | `python -X utf8 scraper/job_hunter.py --dry-run` |
 | `--day DAY` | With `--dry-run`: the saved day to use, or the last day of the window (`YYYY-MM-DD`). The default is the latest saved day. | `python -X utf8 scraper/job_hunter.py --dry-run --day 2027-03-08` |
 | `--days DAYS` | With `--dry-run`: cover the N calendar days that end with `--day`. The default is 1 and the most is 30. | `python -X utf8 scraper/job_hunter.py --dry-run --days 7` |
 | `--verbose` | With `--dry-run`: also print the titles and companies behind the counts. Without it, the dry run prints counts and ids only. | `python -X utf8 scraper/job_hunter.py --dry-run --days 7 --verbose` |
 | `--check-open` | Check whether the postings linked from the queue file are still open. Prints the time of the previous check, then a table of open, closed, unknown and not checked. It only reads, so it can run while a hunt is running. It records the time of this check in `scraper/hunt/state.json`, under the lock: if a hunt holds the lock, the time is not recorded and the output says so. | `python -X utf8 scraper/job_hunter.py --check-open` |
 | `--mark` | With `--check-open`: write a warning mark and `closed <date>` into the Recommendation cell of each closed row. This rewrites the queue file, so the check takes the hunt's lock for its whole length. While a hunt is running it does not start: it prints "A hunt is running" and exits with code 2. While it runs, a hunt does not start either. | `python -X utf8 scraper/job_hunter.py --check-open --mark` |
 | `--include-linkedin` | With `--check-open`: request LinkedIn links even though the LinkedIn source is off in the configuration. See the LinkedIn warning below before you use it. | `python -X utf8 scraper/job_hunter.py --check-open --include-linkedin` |
+| `--init-config --host` | Setup only: create a missing config for the active host, screening off; never replace an existing config. | `python -X utf8 scraper/job_hunter.py --init-config --host codex` |
 | `--force-unlock` | Take over the lock of a crashed run. Works for a run and for `--check-open --mark`. | `python -X utf8 scraper/job_hunter.py --force-unlock` |
 | `-h`, `--help` | Show the list of flags and exit. | `python -X utf8 scraper/job_hunter.py --help` |
 
@@ -1257,16 +1258,17 @@ Notes:
 | `scraper/hunt/YYYY-MM-DD/filtered/<id>.json` | Each posting a rule filter dropped (step 5): the same record plus its `reason`. `--dry-run` reads these to measure a loosened rule. Postings dropped on the title alone are not saved: they were never downloaded. Postings filtered before release 1.1.0 were not saved either. A run removes these folders when they are older than `retention_days` (30 by default), and nothing else from a day's folder. |
 | `scraper/hunt/seen.json` | Every posting id seen and what happened to it: `filtered` (with the reason), `duplicate` (with `duplicate_of`: the id or file that already holds this company and title), `pending` (passed the title check, not downloaded yet), `candidate` (passed all filters, no verdict yet), `screened` (with verdict and line), `expired` (pending for more than 14 days). |
 | `scraper/hunt/state.json` | What the script has to remember between runs: `last_check_open` (the time of the last `--check-open`) and `hours_once_used` (which `hours_once` was used, and when). Created when first needed. Written only while the lock is held. |
+| `scraper/hunt/screen-checkpoints.json` | The script | After validated batches | Local verdicts and input fingerprints for recovery; removing it forfeits reuse. |
 | `scraper/hunt/run.log` | One line per step, with a timestamp. Added to, never rewritten. |
 | `scraper/hunt/hunt.lock` | Exists only while something is writing: a run, a `--check-open --mark`, or for a moment the write of `state.json`. The file says which. |
 | `scraper/screening-log.md` | On a run with screening: a `HUNT <date>` section with one table row per screened posting. |
 | The queue file (`pipeline.md`) | On a run with screening: one row per strong and worth-a-look posting, added after the last row of the Inbox table. `Score` and `Tailored CV` are blank, `Why` is the model's line, `Repeat/new` is `new · hunt <date>`, `Recommendation` is `🟢 /jd` for a strong posting and `🟡 triage: /jd or pass` for one worth a look. Ids already anywhere in the file are skipped. If the file does not exist, it is created with its three tables. |
 
-Apart from `run.log` and the lock, every file is written through a temporary file and then copied into place, so a crash never leaves half a file.
+Apart from `run.log` and the lock, every file is written through a temporary file and then atomically replaced, so a crash never leaves half a file.
 
 Every command that writes one of these files holds `scraper/hunt/hunt.lock` while it does: a run, `--check-open --mark`, and the write of `state.json`. A dry run and a plain `--check-open` only read, and take no lock.
 
-The script never writes `scraper/hunt-config.json`, `screening-criteria.md` or `scraper/hunt/profile.md`.
+Normal runs never write `scraper/hunt-config.json`, `screening-criteria.md` or `scraper/hunt/profile.md`. Setup can create a missing config with `--init-config --host codex` (or `claude`); it never replaces one.
 
 Each digest section starts with one heading line of counts:
 
@@ -1361,8 +1363,12 @@ How the salary check reads a posting: it looks for amounts in your currency that
 |---|---|---|---|
 | `screen_enabled` | `true`: every run screens. `false`: a run screens only when started with `--screen`. `--no-screen` always turns screening off for that run. `/hunt` writes this key from your answer in the setup. | `false` | `true` |
 | `screen_batch_size` | Postings per call to the model | `12` | `12` |
-| `max_screen_per_run` | The most postings one run may screen. This caps what a run can cost. The rest appear in the digest as not screened and stay saved: `--screen-only` screens them later. **Key absent: the cap is 40. `null` or `0`: no cap.** | `40` | `20`, or `null` for no cap |
-| `screen_model` | Model name passed to the Claude command-line tool. Empty means your default model. | `""` (your default model) | a model name your Claude CLI accepts |
+| `max_screen_per_run` | The most postings one run may screen. This limits postings, not a guaranteed dollar amount. The rest appear in the digest as not screened and stay saved: `--screen-only` screens them later. **Key absent: the cap is 40. `null` or `0`: no cap.** | `40` | `20`, or `null` for no cap |
+| `screen_provider` | Saved provider; fresh setup writes its host. Existing configs without this key keep Claude. | `"claude"` | `"codex"` or `"claude"` |
+| `codex_path` | Full path to Codex when the scheduler cannot find it. | `""` | `"/usr/local/bin/codex"` |
+| `screen_timeout_seconds` | Timeout for one CLI call. | `900` | `600` |
+| `screen_max_prompt_chars` | Maximum full prompt size; oversized postings remain unscreened. | `100000` | `80000` |
+| `screen_model` | Model name passed to the selected CLI. Empty uses its default; Codex ignores user config and uses its built-in default. | `""` (your default model) | a model name the selected CLI accepts |
 | `claude_path` | Full path to the `claude` program. Empty means it is found on your PATH. Set it only if the scheduler cannot find it. | `""` (found on your PATH) | `"/usr/local/bin/claude"` |
 
 Each batch sends the model the text of the postings (up to 7,000 characters each), your profile digest and your screening criteria, and nothing else. The model is called with no tools.
@@ -1436,7 +1442,7 @@ schtasks /create /tn "CareerCoach-JobHunt" /sc daily /st 06:40 /tr "\"C:\path\to
 </plist>
 ```
 
-Load it with `launchctl load ~/Library/LaunchAgents/com.careercoach.jobhunt.plist`. Remove it with `launchctl unload` and the same path. launchd starts programs with a short `PATH`: if the log says the Claude program was not found, set `claude_path` in the configuration.
+Load it with `launchctl load ~/Library/LaunchAgents/com.careercoach.jobhunt.plist`. Remove it with `launchctl unload` and the same path. launchd starts programs with a short `PATH`: if the log says the selected CLI was not found, set its `codex_path` or `claude_path` in the configuration.
 
 To check that the task exists:
 
@@ -1478,7 +1484,7 @@ When a run fails or looks wrong, read the end of `scraper/hunt/run.log` first:
 | `no source enabled` | The watchlist is empty and LinkedIn is off. | Add companies with `/hunt`. |
 | `No scraper/hunt-config.json` | There is no configuration. | Run `/hunt`. |
 | `nothing new today` | The run worked and found nothing new. No digest section is written for that run. | Nothing. |
-| `claude: NOT FOUND` in a dry run | The scheduler or shell cannot find the Claude command-line tool. | Set `claude_path` in the configuration. |
+| Selected CLI is `NOT FOUND` in a dry run | The scheduler or shell cannot find the saved provider’s CLI. | Set its `codex_path` or `claude_path` in the configuration. |
 
 ### Career-site sources
 
@@ -1553,7 +1559,7 @@ Everything below lives in your workspace folder and stays on your machine. "The 
 | `interviews/{company}-{stage}-prep-{date}.md` | `/prep` | `/prep` (`## CALL HELD`), `/rehearse` (`## REHEARSAL`) | Yes. Keep those two headings: later rounds and rehearsals read them. |
 | `interviews/{company}-{stage}-transcript-{date}.txt` | `/prep` | | Leave it. It is the record of the call. |
 | `interviews/speaking-playbook.md`, `cv-checklist.md` | You, if you want them | | Yes. `/prep` reads them when they exist. No command creates them. |
-| `scraper/job_hunter.py`, `scraper/linkedin_jd_scraper.py`, `scraper/sources/`, `scraper/hunt-config.example.json` | Copied from the plugin by `/hunt` | | No need. Personal rules belong in the configuration and in `screening-criteria.md`, not in the code. |
+| `scraper/job_hunter.py`, `scraper/screening.py`, `scraper/linkedin_jd_scraper.py`, `scraper/sources/`, `scraper/hunt-config.example.json` | Copied from the plugin by `/hunt` | | No need. Personal rules belong in the configuration and in `screening-criteria.md`, not in the code. |
 | `scraper/hunt-config.json` | `/hunt` | `/hunt` (Tune). The script reads it and never writes it. | Yes. It is plain JSON. Run `--dry-run` afterwards. |
 | `scraper/hunt/profile.md` | `/hunt` | | Yes, with care. Keep it to one page. It is sent to the model with every screening call. Where it disagrees with the encyclopedia, the encyclopedia wins. |
 | `scraper/hunt/hunt-config.backup-<date>.json` | `/hunt` (Tune) | | Leave them. They are your way back. |
@@ -1561,6 +1567,7 @@ Everything below lives in your workspace folder and stays on your machine. "The 
 | `scraper/hunt/state.json` | The script | | No need. It holds the time of the last open-posting check and the record of a used `hours_once`. Deleting it is harmless: the next check counts as the first, and a `hours_once` still set in the configuration is used once more. |
 | `scraper/hunt/<date>/<id>.md` and `<id>.json` | The script | | No. `/jd` reads the `.md`. The script reads the `.json`. |
 | `scraper/hunt/<date>/filtered/<id>.json` | The script | The script removes the folder after `retention_days` (30 by default) | No. The dry run reads them. |
+| `scraper/hunt/screen-checkpoints.json` | The script | After validated batches | Local verdicts and input fingerprints for recovery; removing it forfeits reuse. |
 | `scraper/hunt/run.log` | The script | | Read only. |
 | `scraper/hunt/hunt.lock` | The script (a run, `--check-open --mark`, the state write) | | No. Use `--force-unlock` after a crash. |
 | `scraper/hunt/cron.log`, `scraper/hunt/launchd.log` | Your cron entry or launchd file, if you use the ones above | | Read only. |
@@ -1604,7 +1611,7 @@ You did not switch the LinkedIn source on, so the script does not request Linked
 `/cv` tries `npx md-to-pdf` first (needs Node.js), then a headless browser. If both fail, open the `-styled.html` file in your browser and print it to PDF with Ctrl+P or Cmd+P. The HTML is styled for printing.
 
 **Screening costs too much.**
-The digest heading shows the model cost of each run. Four levers, cheapest first: tighten the free rule filters (`title_skip`, `title_domain_require`, `sources.ats.location_match`) so fewer postings reach the model; lower `max_screen_per_run`; set `screen_model` to a small model; or set `screen_enabled` to `false` (and take `--screen` out of your scheduler entry if it is there) for a free digest to read by hand. `/hunt` can change all of these for you.
+The digest heading shows model cost when the CLI reports it; Codex reports tokens and the digest says model cost unavailable. Unknown is not free. Four levers, cheapest first: tighten the free rule filters (`title_skip`, `title_domain_require`, `sources.ats.location_match`) so fewer postings reach the model; lower `max_screen_per_run`; set `screen_model` to a small model; or set `screen_enabled` to `false` (and take `--screen` out of your scheduler entry if it is there) for a free digest to read by hand. `/hunt` can change all of these for you.
 
 **"Another hunt is running", but nothing is running.**
 Open `scraper/hunt/hunt.lock`: it says what took the lock and when. If a `--check-open --mark` is running, wait for it: it holds the lock while it checks. Otherwise a run crashed and left the file behind. After 90 minutes without activity the next run takes the lock over by itself. To run now, add `--force-unlock`. Use it only when you are sure the other command is dead: two writers would both write `seen.json`.
@@ -1613,7 +1620,7 @@ Open `scraper/hunt/hunt.lock`: it says what took the lock and when. If a `--chec
 Marking rewrites the queue file, and a running hunt appends to the same file, so the check does not start. Wait until the hunt has finished (the log ends with `=== done`) and run it again. Or run `--check-open` without `--mark` now: it only reads. It will tell you that the time of the check was not recorded, which only means `/brief` checks again next time.
 
 **The digest says postings were "not screened".**
-Three possible causes. The run had no screening: its heading ends in "candidates (not screened)", because `screen_enabled` is `false` and the run was started without `--screen`. Or the model call failed (look for `SCREEN FAILED` in the log). Or `max_screen_per_run` was reached. In the last two cases a line under the digest heading says how many postings were left. Run `python -X utf8 scraper/job_hunter.py --screen-only`: it screens every saved posting of the last 7 days that has no verdict yet, newest first, up to the cap. Run it again if more are left. Postings older than 7 days are not picked up: read those by hand.
+A run with screening off lists candidates for manual reading. With screening on, failures, invalid or missing verdicts, the posting cap and oversized inputs leave postings unscreened; each entry explains why. After fixing the cause, run `python -X utf8 scraper/job_hunter.py --screen-only` to process the saved backlog of the last seven days, newest first and up to the cap. Completed checkpoints are reused. Older or oversized postings need manual review; an oversized input can also be retried with a suitable budget.
 
 **A second opening at a company never showed up.**
 A new id counts as a duplicate in two cases: its company and title match a posting that was kept (screened, analysed or queued), or its company, title and location match a posting a filter dropped or another new posting of the same run. The same title in another city is therefore read again when the earlier one was filtered, because a location or language rule may drop one country and keep another. A duplicate is not screened and it is not lost: it is in the digest among the filtered postings, under `duplicate`, with its id, and in `seen.json` with the id it duplicates. If it is a real second seat, open the posting and give it to `/jd`.
@@ -1622,10 +1629,10 @@ A new id counts as a duplicate in two cases: its company and title match a posti
 The dry run can only re-evaluate what was saved. For a rule on the text: postings a rule filter dropped are saved from release 1.1.0 on, under `scraper/hunt/<day>/filtered/`, and kept for `retention_days`. Days before the upgrade have no such folder, and the dry run says so. Use `--days 7` (up to 30) to cover more than the latest day. For a rule on the title: look at the title section of the dry run. It runs your title rules over every title in `seen.json` and counts the flips. A title that would now pass was never downloaded, so the dry run cannot tell you whether the posting would survive the rule filters and the model. That shows in the next run. Add `--verbose` to see which titles flip.
 
 **A posting is in the digest under "Not screened" although screening is on.**
-The model's answer left it out, used a word that is not a verdict, the call failed, or the cap was reached. The line under the posting says which. Nothing is lost: run `python -X utf8 scraper/job_hunter.py --screen-only`.
+The model’s answer was missing or invalid, the call failed, the cap was reached, or the full prompt exceeded the input budget. The line under the posting says which. The posting stays saved. After fixing the cause, run `python -X utf8 scraper/job_hunter.py --screen-only`; an oversized posting needs manual review or a suitable input budget.
 
-**The scheduled run cannot find Claude.**
-Run `python -X utf8 scraper/job_hunter.py --dry-run`. If it prints `claude: NOT FOUND`, set `claude_path` in `scraper/hunt-config.json` to the full path of the `claude` program.
+**The scheduled run cannot find its screening CLI.**
+Run `python -X utf8 scraper/job_hunter.py --dry-run`. Check the saved provider and path. Set `codex_path` or `claude_path` to its full executable path, and authenticate that CLI as the scheduled user. Unsupported Codex flags require a CLI upgrade; there is no provider fallback. See [provider requirements and recovery](docs/hunt-screening.md).
 
 **A company could not be added to the watchlist.**
 Only Greenhouse, Lever, Ashby and Workable boards are supported. For other companies, look by hand and bring what you find to `/screen` or `/jd`. It lands in the same queue.
@@ -1643,7 +1650,7 @@ The list of links was written inside a folder that a cloud service (OneDrive, iC
 LinkedIn has changed its page layout. The selector lists in `parse_job()` in `scraper/linkedin_jd_scraper.py` need updating.
 
 **`scraper/job_hunter.py` is not in my workspace.**
-Run `/hunt`. It copies the script, the LinkedIn scraper, the `sources/` folder and the example configuration from the plugin into `scraper/`.
+Run `/hunt`. It copies the script, `screening.py`, the LinkedIn scraper, the `sources/` folder and the example configuration from the plugin into `scraper/`.
 
 **The same role shows up again under a new id.**
 That is what the repeat check is for. `/brief`, `/jd` and `/screen` all look the company and the id up in your records before doing anything, and tell you what you decided last time.

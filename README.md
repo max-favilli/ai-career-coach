@@ -23,7 +23,7 @@ The plugin also tells you when to **pass** — your time is more valuable than a
 1. **Analyze a job posting before applying** — Paste a JD, get an honest score across customizable dimensions (defaults: hard skills, domain, leadership, culture, career trajectory), and a clear recommendation: apply or pass. Stop wasting time on poor-fit roles.
 2. **Surface hidden experience through gap interviews** — The interactive interview digs into your past and surfaces relevant experience you forgot to mention. "Oh right, I did pre-sales at that job too." Every discovery gets saved to your encyclopedia.
 3. **Generate persona-targeted CVs** — The same career gets framed as "builder/CTO" for a startup, "SAP transformation leader" for enterprise, or "cloud modernization architect" for consulting — each truthful, each perfectly targeted to what the hiring manager is looking for.
-4. **Find jobs automatically** — A daily hunt watches the career sites of companies you choose (and, if you opt in, LinkedIn), drops what fails your rules, lets Claude screen the rest against your profile, and hands you a short morning briefing. It never applies for you.
+4. **Find jobs automatically** — A daily hunt watches the career sites of companies you choose (and, if you opt in, LinkedIn), drops what fails your rules, lets your selected provider screen the rest against your profile, and hands you a short morning briefing. It never applies for you.
 5. **Track your entire job search** — One pipeline file: the queue of jobs awaiting your decision, every application with exactly what that company received, and everything that closed. Nothing falls through the cracks.
 6. **Prepare and rehearse interviews** — A preparation document written for *speaking* (one theme, the company's own words, answers under 40 seconds), a record of what was said on every call, and a mock interview that measures your answers.
 
@@ -85,7 +85,7 @@ Codex reads `.codex-plugin/plugin.json` and the existing `.claude-plugin/marketp
 
 **One workspace, both hosts.** `/setup` writes its instructions into a marked block of `CLAUDE.md` in Claude Code and of `AGENTS.md` in Codex, and leaves everything outside the block alone. If you use both hosts in the same folder, run `/setup` once in each: the encyclopedia, analyses, CVs and pipeline are shared, and a second run never touches an existing encyclopedia.
 
-**The automated hunt in Codex.** The daily hunt is a script that your operating system's scheduler runs, outside any session. Its screening step calls the Claude Code command-line tool (`claude`, or the path in `claude_path`). If you use only Codex and that tool is not installed, run the hunt with screening off (`screen_enabled: false` in `scraper/hunt-config.json`, or `--no-screen` for one run): the rule filters still work and the digest lists what passed them, not screened and not yet queued. `/brief` reports those candidates, and you can have them read against your criteria in the session, or send the good ones to `/jd`. With the Claude Code CLI installed, screening works whichever host you use for everything else.
+**Automated hunt in either host.** Fresh `/hunt` setup saves the host as its screening provider: Codex uses Codex, Claude Code uses Claude. Scheduled runs reuse that choice even when no assistant is open. An existing config without `screen_provider` retains Claude, and changing hosts does not switch it. The selected CLI must be installed and authenticated. With screening off (`screen_enabled: false` or `--no-screen`), the rule filters and candidate digest still work. See [screening providers and recovery](docs/hunt-screening.md).
 
 ### Set up your workspace
 
@@ -241,7 +241,7 @@ It tailors the headline, summary, bullet selection, and emphasis to match. Outpu
 
 1. **Discover** — it lists the open jobs on the career sites of companies you choose (Greenhouse, Lever, Ashby and Workable boards, through the vendors' public job-board APIs) and, if you opt in, searches LinkedIn's public job pages for your target titles.
 2. **Filter** — it removes everything already seen, then applies your rules without any AI cost: title level and field, posting language, required languages, location rules, stated salary under your floor.
-3. **Screen** — the survivors are read by Claude against a one-page digest of your encyclopedia and your own screening criteria: *strong*, *worth a look* or *skip*, with one line of reasoning each.
+3. **Screen** — the survivors are read by the saved provider against a one-page digest of your encyclopedia and your own screening criteria: *strong*, *worth a look* or *skip*, with one line of reasoning each.
 4. **Queue** — strong and worth-a-look postings land in the Inbox of `pipeline.md`. `/brief` triages them each morning; you decide: `/jd`, `/cv`, apply, or pass.
 
 Everything personal — your searches, floors, languages and rules of judgement — lives in files in your own workspace that `/hunt` writes by interviewing you. The script itself contains no one's preferences. When it gets something wrong, tell `/hunt` ("that should have been a skip") and the rule is written back to your criteria, so the next run is better.
@@ -252,7 +252,7 @@ Everything personal — your searches, floors, languages and rules of judgement 
 >
 > The same holds for single links: when you paste a LinkedIn job link into `/jd` or `/screen`, the command tells you it is about to read that public page, logged out, and that you can paste the text instead. Nothing in the plugin logs in to LinkedIn or sends cookies.
 
-> **Cost.** The rule filters are free. The screening step runs on your own Claude account each time the hunt runs. As a guide, screening 20 to 60 postings in a run has cost about 1.50 to 3 US dollars with a large model, and a fraction of that with a small one. `/hunt` asks you whether to screen at all, which model to use and how many postings a single run may screen (40 unless you say otherwise). With screening off you get a free digest.
+> **Cost.** Rule filtering uses no model. Screening uses your selected provider account and its usage limits or billing. `/hunt` asks whether to screen, which model to use and how many postings a run may screen (40 by default). This is a volume limit, not a dollar budget. Codex reports token usage without a dollar price, so the digest says **model cost unavailable**. Completed batches are checkpointed for recovery without repeating their model calls.
 
 Postings close fast, often within days. `python -X utf8 scraper/job_hunter.py --check-open` checks whether the postings in your queue are still open (LinkedIn links only if you switched the LinkedIn source on), and `/brief` puts finished-but-unsent CVs at the top of the list.
 
@@ -302,6 +302,7 @@ my-job-search/
 │   └── {company}-{stage}-prep-{date}.md   # Prep, call record, rehearsal notes
 └── scraper/                     # Only if you use /hunt or /screen
     ├── job_hunter.py            # The daily hunt (generic; your rules live in the config)
+    ├── screening.py             # Claude and Codex CLI adapters
     ├── hunt-config.json         # Your searches, filters, sources, cost cap (written by /hunt)
     ├── digest/{date}.md         # What each run found
     └── hunt/                    # Saved postings, run log, your profile digest
@@ -331,7 +332,7 @@ The encyclopedia is the compounding asset. Every conversation makes it richer.
 ## Requirements
 
 - [Claude Code](https://claude.ai/code) CLI, or a [Codex](https://developers.openai.com/codex/) client with plugin support
-- The screening step of `/hunt` needs the Claude Code CLI on the machine, also when you use Codex (without it, the hunt runs with screening off)
+- The screening step of `/hunt` needs the selected CLI (Claude Code or Codex), installed and authenticated on the machine; see [CLI requirements](docs/hunt-screening.md)
 - Node.js (optional, for automated PDF generation via `npx md-to-pdf`)
 - A browser (fallback for PDF generation — the styled HTML prints cleanly)
 - Python 3.9+ with `pip install requests beautifulsoup4` (only for `/hunt`, `/screen` and LinkedIn links in `/jd`)

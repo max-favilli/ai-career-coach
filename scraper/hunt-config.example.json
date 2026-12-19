@@ -81,11 +81,15 @@
     "by_country": {"\\bportugal\\b": 70000}
   },
 
-  "_comment_screen": "The screening step calls the Claude CLI once per batch with your profile digest, your screening criteria and the postings. screen_enabled: true = every run screens; false = a run screens only when started with --screen (--no-screen always turns it off). screen_model: empty for your default model, or the name of a smaller, cheaper one. max_screen_per_run caps what a single run can cost: leave the key out and the cap is 40; null or 0 means no cap. What a run leaves unscreened is picked up by --screen-only. claude_path: empty = found automatically; set the full path only if the scheduler cannot find it.",
+  "_comment_screen": "Screening uses the saved provider's authenticated CLI and sends the profile digest, criteria and full postings. Fresh /hunt setup saves the host (codex or claude); existing configs without screen_provider retain claude. Opening another host never changes it. Change screen_provider deliberately to switch; check screen_model too. Empty screen_model uses the selected CLI's built-in default (Codex ignores user config). screen_enabled controls scheduled runs; --screen and --no-screen override it for one run. max_screen_per_run limits postings, not dollars: absent = 40, null or 0 = unlimited. A batch is bounded by count, full prompt characters and timeout. Oversized or failed postings remain unscreened for review or --screen-only. CLI paths are optional absolute paths for schedulers. Codex reports token usage, not a dollar cost; the digest says unavailable.",
   "screen_enabled": false,
+  "screen_provider": "claude",
   "screen_model": "",
   "claude_path": "",
+  "codex_path": "",
   "screen_batch_size": 12,
+  "screen_timeout_seconds": 900,
+  "screen_max_prompt_chars": 100000,
   "max_screen_per_run": 40,
 
   "_comment_queue": "Strong and worth-a-look postings are appended to the Inbox table of this file. /brief triages them.",

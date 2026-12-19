@@ -33,6 +33,7 @@ class PluginValidationTests(unittest.TestCase):
         self.write("SKILL.md", self.skill(common["name"]))
         self.write("scraper/linkedin_jd_scraper.py", "# Test scraper fixture\n")
         self.write("scraper/job_hunter.py", "# Test hunt script fixture\n")
+        self.write("scraper/screening.py", "# Test screening adapter fixture\n")
         for name in SKILLS:
             self.write(f"skills/{name}/SKILL.md", self.skill(name))
             self.write(f"skills/{name}/agents/openai.yaml", yaml.safe_dump({
