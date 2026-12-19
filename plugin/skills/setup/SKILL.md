@@ -149,6 +149,7 @@ They can be invoked as `/ai-career-coach:name` in Claude Code and `$ai-career-co
 - `/screen` — Quick pre-filter for a batch of job-posting links
 - `/hunt` — Set up and run the automated daily job hunt
 - `/brief` — Morning briefing: triage what the hunt found
+- `/install-add-ons` — Put the optional hunt scripts into this workspace (only if your copy of the plugin came without them)
 - `/apply` — Fill an application form with you in your own browser; you review and submit
 - `/pipeline` — Show and update the pipeline ("X applied", "pass X")
 - `/prep` — Prepare for an interview; record the call afterwards

@@ -16,6 +16,7 @@ It never submits an application and never contacts anyone. Those are always your
 | `/screen` | A quick first look at several postings at once |
 | `/cv` and `/cover-letter` | A CV and a short letter written for one role, from confirmed facts only |
 | `/pipeline` | One file with what is awaiting a decision, what was sent to whom, and what closed |
+| `/install-add-ons` | Copies the optional hunt scripts into your workspace from a copy of the repository you downloaded; it downloads nothing itself |
 | `/apply` | Fills an application form together with you in your own browser; you give consent and click Submit |
 | `/prep` and `/rehearse` | An interview preparation document written for speaking, and a mock interview with feedback |
 | `/add-to-encyclopedia` | Adds new material to your career record |

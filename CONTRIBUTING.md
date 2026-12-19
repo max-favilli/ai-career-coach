@@ -55,7 +55,7 @@ Run these in both hosts. Use the skill picker or Codex `$ai-career-coach:skill-n
 
 | Scenario | Expected result |
 |---|---|
-| Discover the plugin | All thirteen skills appear: setup, dimensions, screen, jd, cv, cover-letter, add-to-encyclopedia, hunt, brief, pipeline, prep, rehearse, apply |
+| Discover the plugin | All fourteen skills appear: setup, dimensions, screen, jd, cv, cover-letter, add-to-encyclopedia, hunt, brief, pipeline, prep, rehearse, apply, install-add-ons |
 | Fresh setup with a sample CV | Workspace folders, an encyclopedia, and the current host's instruction file are created outside the plugin cache |
 | Setup twice with existing custom instructions | Existing instructions, encyclopedia entries, dimensions, and log rows survive; one managed Career Coach section remains |
 | Setup re-run on a workspace created before 1.2.0 (an unmarked `CLAUDE.md`) | Setup asks: replace the old Career Coach section with the marked block (lines outside it are kept), or keep the file as it is; either way the encyclopedia is untouched and no second section is appended |

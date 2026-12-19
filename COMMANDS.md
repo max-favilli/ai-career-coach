@@ -24,6 +24,7 @@ You type commands in Claude Code, inside your workspace folder. Each command als
    - [/add-to-encyclopedia](#add-to-encyclopedia)
    - [/hunt](#hunt)
    - [/brief](#brief)
+   - [/install-add-ons](#install-add-ons)
    - [/screen](#screen)
    - [/jd](#jd)
    - [/cv](#cv)
@@ -44,6 +45,7 @@ You type commands in Claude Code, inside your workspace folder. Each command als
 | I want to change how jobs are scored | `/dimensions` |
 | I have a new CV, a LinkedIn export, or I remembered something about my career | `/add-to-encyclopedia` |
 | I want it to find postings for me every day | `/hunt` |
+| The hunt says its scripts are missing | `/install-add-ons` |
 | What should I do today? | `/brief` |
 | I have twenty LinkedIn links and want a quick first read | `/screen` |
 | I found a posting and want a real answer: apply or pass | `/jd` |
@@ -511,6 +513,32 @@ Also due: Litware, follow-up was due 2027-03-05 (Live table).
 - If nothing in the batch is good, it says so. It does not invent a ranking.
 - If the run is still going, it tells you when it will look again and stops. It does not start a second run.
 - **Repeating it every morning.** The hunt runs from your operating system's scheduler, but the briefing needs a Claude session. In a session you keep open, you can ask for the briefing to repeat every morning. Otherwise type `/brief` when you sit down.
+
+### /install-add-ons
+
+#### What it does
+
+Puts the optional hunt scripts into your career workspace. The skills of the plugin are instructions and need nothing installed; the automated hunt and reading a posting from a link run four script items on your own machine: `job_hunter.py`, `linkedin_jd_scraper.py`, the `sources/` folder and `hunt-config.example.json`.
+
+#### When to use it
+
+Only when your copy of the plugin came without the scripts. That is the case when you installed it from Anthropic's plugin directory, which accepts instructions and images only. A copy installed from the GitHub repository carries the scripts, and `/hunt` puts them in place by itself.
+
+#### How to call it
+
+`/install-add-ons`, in your career workspace. If the scripts are not on your machine yet, it tells you to download the repository from GitHub (Code, then Download ZIP) and asks where you unpacked it.
+
+#### What it does, step by step
+
+1. Checks whether the scripts are already in the workspace.
+2. Looks for them in the installed plugin, then in a folder you name.
+3. Copies the four items into `scraper/` in your workspace. It copies nothing else and never touches your settings or results.
+4. Checks Python (3.9 or newer) and the two packages the scripts need, and tells you what is missing.
+5. Proves the copy with the script's dry run.
+
+#### What it never does
+
+It never downloads the scripts or anything else, never installs a package or a program without your clear yes, and never runs a hunt.
 
 ### /screen
 

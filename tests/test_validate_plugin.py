@@ -62,8 +62,8 @@ class PluginValidationTests(unittest.TestCase):
     def test_complete_package_passes(self):
         validate_plugin(self.root)
 
-    def test_inventory_is_the_thirteen_skills(self):
-        self.assertEqual(len(SKILLS), 13)
+    def test_inventory_is_the_fourteen_skills(self):
+        self.assertEqual(len(SKILLS), 14)
         for name in ("hunt", "brief", "pipeline", "prep", "rehearse", "apply"):
             self.assertIn(name, SKILLS)
 

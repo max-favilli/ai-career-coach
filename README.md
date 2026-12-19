@@ -184,6 +184,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the manual smoke tests in both hosts 
 | `/screen` | Quick pre-filter for a batch of job-posting links you found yourself: scrape, check for repeats, rank, queue the survivors. |
 | `/hunt` | Set up, run and tune the automated daily job hunt. An interview defines your searches, filters, sources, screening model and cost cap. |
 | `/brief` | The morning briefing: reads the hunt's digest, checks for repeats, triages the Inbox and shows your decision queue as one table. |
+| `/install-add-ons` | Put the optional hunt scripts into your workspace, for copies of the plugin that came without them (Anthropic's plugin directory). You download the repository, it copies the four script items and checks what they need. It never downloads anything itself. |
 | `/apply` | Fill an application form with you in your own browser, for one role you name: CV uploaded, answers from your encyclopedia, every value shown for review. You give consent and click Submit. Needs a browser-control tool (in Claude Code: Claude in Chrome). |
 | `/pipeline` | Show and update `pipeline.md`: what is awaiting a decision, what was sent to whom, what closed. Understands "X applied", "pass X", "X is closed". |
 | `/prep` | Prepare for an interview or screening call, written for speaking. Afterwards, records what was said on the call. |
