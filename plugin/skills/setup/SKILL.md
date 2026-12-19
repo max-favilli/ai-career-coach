@@ -275,6 +275,6 @@ Unless the answer was "No", ask one more question: "Which companies would you li
 
 Write the answer to the encyclopedia, under Career Aspirations, on the line `Target companies:`: the names exactly as given, and the words `propose a list in /hunt` if the user asked for that. In an encyclopedia that already existed, add or fill only that line and change nothing else. `/hunt` starts its watchlist from this line. Do not look the companies up now, and do not judge the list: testing which career sites can be read is part of `/hunt`.
 
-If the user wants the hunt, tell them to run `/hunt` (it needs Python 3.9+ on this machine). Do not start it inside `/setup`: it is its own interview.
+If the user wants the hunt, tell them to run `/hunt` (it needs Python 3.9+ on this machine and the hunt scripts, an optional add-on that `/hunt` explains when this copy of the plugin does not include them). Do not start it inside `/setup`: it is its own interview.
 
 Print a summary of what was created (naming the instruction file that was written: `CLAUDE.md` or `AGENTS.md`), what was left untouched (an existing encyclopedia, everything outside the markers), which lines were added to `.gitignore` if the workspace is a git repository, and what commands are available.

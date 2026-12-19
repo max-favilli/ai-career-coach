@@ -392,7 +392,7 @@ Setup asks these, one at a time, each with options drawn from your encyclopedia:
 - `pipeline.md`: created with its three tables if missing.
 - `.gitignore`, if your workspace is a git repository: it makes sure `scraper/hunt-config.json`, `scraper/hunt/`, `scraper/digest/`, `scraper/screening-log.md`, `scraper/out/`, `screening-criteria.md`, `pipeline.md` and `interviews/` are ignored, and tells you if it added any. The rest of the personal paths (`encyclopedia/`, `jd-analysis/`, `tailored-cvs/`, `jd-log.md`, `dimensions.md`, `CLAUDE.md`) are added by `/setup`. If they are still missing, `/hunt` names them and offers to add them.
 - `scraper/hunt/hunt-config.backup-<date>.json`: a backup before each Tune edit.
-- If the script is not in your workspace yet, it copies `job_hunter.py`, `linkedin_jd_scraper.py`, the `sources/` folder and `hunt-config.example.json` from the plugin into `scraper/`.
+- If the script is not in your workspace yet, it copies `job_hunter.py`, `linkedin_jd_scraper.py`, the `sources/` folder and `hunt-config.example.json` from the plugin into `scraper/`. That works when the plugin was installed from its GitHub repository. A copy added from Anthropic's plugin directory holds the skills only: `/hunt` then says so and points to [the hunt add-on](scraper/README.md), which explains how to copy the scripts in by hand.
 
 What the script itself writes on each run is listed in [The hunt script reference](#the-hunt-script-reference).
 
@@ -786,7 +786,7 @@ still accepting applications.
 - **Frames.** Builder / Technical Leader, Enterprise / Strategic Leader, Product / Digital Leader, Transformation Leader, Startup / CTO, Consulting / Practice Leader. Blends are common.
 - **What the CV contains.** A header with a truthful title line and three to five keywords, a summary of three to five sentences in your voice, experience with the lead bullets mirroring the posting, a competencies table (only what your encyclopedia supports, most relevant first), education and languages.
 - **It never fabricates.** Oversight is framed as oversight. Early or irrelevant roles may be compressed or left out.
-- **PDF generation tries three ways, in order.** First `npx md-to-pdf` (needs Node.js). Then a headless browser: Edge on Windows, Chrome on macOS, Chrome or Chromium on Linux. If both fail, it tells you to open the HTML file in your browser and print it to PDF (Ctrl+P or Cmd+P). The HTML is styled for clean printing.
+- **PDF generation tries three ways, in order.** First a browser that is already installed prints the styled HTML: Edge on Windows, Chrome on macOS, Chrome or Chromium on Linux. Then the `md-to-pdf` tool, only if it is already installed. If both fail, it tells you to open the HTML file in your browser and print it to PDF (Ctrl+P or Cmd+P). The HTML is styled for clean printing.
 - **A file name in the `Tailored CV` cell means "ready to send".** Postings often close within days. A finished CV that waits a week is often a CV for a closed role.
 - **Help with the form is optional.** `/apply` fills it with you in your own browser and stops before Submit.
 - **When you have applied, say so**: "Northwind applied". `/pipeline` records the date, the channel, this CV file, your form answers and any figure you stated.
@@ -1672,7 +1672,7 @@ Everything below lives in your workspace folder and stays on your machine. "The 
 | `interviews/{company}-{stage}-transcript-{date}.txt` | `/prep` | | Leave it. It is the record of the call. |
 | `interviews/{company}-application-{date}.md` | `/apply` | `/apply` and `/pipeline` (the status line, once you say you submitted) | Correct it if you changed a value before submitting. It is the record of what the company received. |
 | `interviews/speaking-playbook.md`, `cv-checklist.md` | You, if you want them | | Yes. `/prep` reads them when they exist. No command creates them. |
-| `scraper/job_hunter.py`, `scraper/linkedin_jd_scraper.py`, `scraper/sources/`, `scraper/hunt-config.example.json` | Copied from the plugin by `/hunt` | | No need. Personal rules belong in the configuration and in `screening-criteria.md`, not in the code. |
+| `scraper/job_hunter.py`, `scraper/linkedin_jd_scraper.py`, `scraper/sources/`, `scraper/hunt-config.example.json` | Copied from the plugin by `/hunt`, or by hand ([the hunt add-on](scraper/README.md)) | | No need. Personal rules belong in the configuration and in `screening-criteria.md`, not in the code. |
 | `scraper/hunt-config.json` | `/hunt` | `/hunt` (Tune). The script reads it and never writes it. | Yes. It is plain JSON. Run `--dry-run` afterwards. |
 | `scraper/hunt/profile.md` | `/hunt` | | Yes, with care. Keep it to one page. It is sent to the model with every screening call. Where it disagrees with the encyclopedia, the encyclopedia wins. |
 | `scraper/hunt/hunt-config.backup-<date>.json` | `/hunt` (Tune) | | Leave them. They are your way back. |
@@ -1720,7 +1720,7 @@ Read logged out, a LinkedIn posting that the employer has paused looks like an o
 You did not switch the LinkedIn source on, so the script does not request LinkedIn pages, not even to see whether a posting is open. Open those links yourself. If you accept the terms described under "LinkedIn: opt-in, with a warning", add `--include-linkedin` to check them with the script.
 
 **The PDF was not created.**
-`/cv` tries `npx md-to-pdf` first (needs Node.js), then a headless browser. If both fail, open the `-styled.html` file in your browser and print it to PDF with Ctrl+P or Cmd+P. The HTML is styled for printing.
+`/cv` first prints the styled HTML with a browser that is already installed, then tries the `md-to-pdf` tool if you have it. It never fetches a tool. If both fail, open the `-styled.html` file in your browser and print it to PDF with Ctrl+P or Cmd+P. The HTML is styled for printing.
 
 **Screening costs too much.**
 The digest heading shows the model cost of each run. Four levers, cheapest first: tighten the free rule filters (`title_skip`, `title_domain_require`, `sources.ats.location_match`) so fewer postings reach the model; lower `max_screen_per_run`; set `screen_model` to a small model; or set `screen_enabled` to `false` (and take `--screen` out of your scheduler entry if it is there) for a free digest to read by hand. `/hunt` can change all of these for you.
@@ -1768,7 +1768,7 @@ The list of links was written inside a folder that a cloud service (OneDrive, iC
 LinkedIn has changed its page layout. The selector lists in `parse_job()` in `scraper/linkedin_jd_scraper.py` need updating.
 
 **`scraper/job_hunter.py` is not in my workspace.**
-Run `/hunt`. It copies the script, the LinkedIn scraper, the `sources/` folder and the example configuration from the plugin into `scraper/`.
+Run `/hunt`. It copies the script, the LinkedIn scraper, the `sources/` folder and the example configuration from the plugin into `scraper/`. If your copy of the plugin came from Anthropic's plugin directory, it has no scripts: follow [the hunt add-on](scraper/README.md) first.
 
 **The same role shows up again under a new id.**
 That is what the repeat check is for. `/brief`, `/jd` and `/screen` all look the company and the id up in your records before doing anything, and tell you what you decided last time.

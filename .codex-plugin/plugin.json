@@ -17,7 +17,7 @@
     "cover-letter",
     "job-description"
   ],
-  "skills": "./skills/",
+  "skills": "./plugin/skills/",
   "interface": {
     "displayName": "AI Career Coach",
     "shortDescription": "Build a career profile and create stronger applications",

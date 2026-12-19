@@ -20,7 +20,6 @@ The plugin's commands make network requests in the situations below, and in no o
 | The hunt script, each time it runs | Described in the next section | Greenhouse, Lever, Ashby, Workable; the career sites of watched companies on Personio or Teamtailor; linkedin.com only if you switched it on |
 | The open-posting check (`--check-open`, run by `/hunt` and `/brief`) | The job boards of the postings in your queue. LinkedIn pages only if the LinkedIn source is on, or if you add `--include-linkedin`. | The same sites |
 | `/apply`, for the one role you name | The application form, opened in a tab of your own browser. Your CV file and the answers shown to you are entered into it. Nothing is submitted by the plugin. | The employer's site, the applicant system it uses, or the job board's own form |
-| `/cv`, when it makes the PDF with `npx md-to-pdf` | The `md-to-pdf` package, the first time it is used | The npm registry |
 
 The screening step of the hunt also calls your Claude provider, whichever host you use: see below.
 

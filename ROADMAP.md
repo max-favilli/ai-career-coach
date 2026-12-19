@@ -10,11 +10,11 @@
 - [x] `/add-to-encyclopedia` — import/add career content
 - [x] CLAUDE.md template with behavioral instructions (interactive questions, table scoring)
 - [x] JD log tracking (`jd-log.md`)
-- [x] Cross-platform PDF generation (npx md-to-pdf → browser headless → manual fallback)
+- [x] Cross-platform PDF generation (browser headless → an installed md-to-pdf → manual fallback)
 - [x] PDF conversion support (execution permissions are managed by the host)
 - [x] `.claude-plugin/plugin.json` — plugin metadata with schema, validated
-- [x] Plugin directory structure (`skills/` at root with YAML frontmatter)
-- [x] Root `SKILL.md` with plugin overview
+- [x] Plugin directory structure (`skills/` with YAML frontmatter; in `plugin/` since the directory restructure)
+- [x] Overview `SKILL.md` (now `plugin/SKILL.md`)
 - [x] README.md
 - [x] MIT License
 - [x] ROADMAP.md

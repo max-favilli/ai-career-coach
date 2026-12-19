@@ -116,22 +116,18 @@ Create a styled HTML version with inline CSS optimized for printing. Use this ba
 </html>
 ```
 
-Convert the markdown CV to HTML manually (don't use npx marked — write the HTML directly for control over formatting). Escape the text and attribute values, keep the page static (no external scripts, fonts or trackers), and reproduce the Markdown content exactly. Save to `tailored-cvs/{Name}-cv-{company}-{role-short}-styled.html`.
+Convert the markdown CV to HTML manually (write the HTML directly, with no converter tool, for control over formatting). Escape the text and attribute values, keep the page static (no external scripts, fonts or trackers), and reproduce the Markdown content exactly. Save to `tailored-cvs/{Name}-cv-{company}-{role-short}-styled.html`.
 
 ### Step 7: Generate PDF
 
 Attempt PDF generation in this order:
 
-1. **Try `npx md-to-pdf`:**
-   ```
-   npx md-to-pdf "tailored-cvs/{Name}-cv-{company}-{role-short}.md"
-   ```
-   This works cross-platform if Node.js is installed.
-
-2. **Try browser-based PDF (platform-dependent):**
+1. **Print the styled HTML with a browser that is already on the machine (platform-dependent):**
    - **Windows:** `msedge --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="{output}" "file:///{input-html}"`
    - **Mac:** `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="{output}" "file:///{input-html}"`
    - **Linux:** `google-chrome --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="{output}" "file:///{input-html}"` or `chromium --headless ...`
+
+2. **If the `md-to-pdf` tool is already installed** (the command `md-to-pdf` answers), it can convert the Markdown file instead: `md-to-pdf "tailored-cvs/{Name}-cv-{company}-{role-short}.md"`. Use it only when it is already there. Never fetch a tool to make the PDF.
 
 3. **Fallback:** If all automated methods fail, tell the user: "PDF generation failed. Open the HTML file in your browser and press Ctrl+P / Cmd+P to save as PDF. The HTML is styled for clean printing."
 

@@ -1,6 +1,21 @@
 # Contributing
 
-AI Career Coach keeps one set of workflows for Claude Code and Codex. Edit `skills/<name>/SKILL.md` once for both hosts. Codex presentation metadata lives in each skill's `agents/openai.yaml`; plugin metadata lives in `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`. Keep the plugin name and release version aligned.
+AI Career Coach keeps one set of workflows for Claude Code and Codex. Edit `plugin/skills/<name>/SKILL.md` once for both hosts. Codex presentation metadata lives in each skill's `agents/openai.yaml`; plugin metadata lives in `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and `plugin/.claude-plugin/plugin.json`. Keep the plugin name, description and release version the same in all three.
+
+## Two packages from one repository
+
+- **The repository as a plugin.** The manifests at the top (`.claude-plugin/`, `.codex-plugin/`) point at the skills in `plugin/` and install the whole repository, so the scripts in `scraper/` come with it. This is what `claude plugin install` from GitHub and `codex plugin add` give a user.
+- **`plugin/` as a plugin.** The folder has its own `.claude-plugin/plugin.json`, a README, the licence and the images. It is the folder submitted to Anthropic's plugin directory, which accepts only Markdown, text, JSON, YAML and images from authors who are not a Verified organisation. A user who adds the plugin there gets this folder and nothing else.
+
+So anything inside `plugin/` must hold without the scripts, and must stay within these rules, which `scripts/validate_plugin.py` checks:
+
+- only `.md`, `.txt`, `.json`, `.yaml`, `.yml` and image files; no script, no settings, commands, agents, hooks or servers at the top of the folder;
+- no command that downloads and runs or installs code (`npx`, `pip install`, `git clone` and the like): name the tool and link its own page, or point to `scraper/README.md`, which is outside the folder;
+- no environment variable (`$NAME`, `${NAME}`, `%NAME%`): a skill that reads a value from the user's machine next to a web request is refused as using a credential;
+- a bundled image is shown with Markdown image syntax, never named in backticks;
+- a README of at least 40 words outside code blocks, and a licence.
+
+A skill that uses a script looks for it in the workspace first, then in an installed copy that has a `scraper/` folder (`../../../scraper/` from the skill's directory), and otherwise tells the user about the add-on and continues without it.
 
 The existing `.claude-plugin/marketplace.json` is the shared installation catalog. Codex supports this legacy marketplace format, so a second catalog or duplicated skill tree is unnecessary.
 
@@ -25,7 +40,10 @@ When Claude Code is installed, also run:
 ```bash
 claude plugin validate .claude-plugin/plugin.json
 claude plugin validate .claude-plugin/marketplace.json
+claude plugin validate ./plugin --profile directory --strict
 ```
+
+The last line runs the subset of the directory's checks that the command knows. The developer portal runs more; its **Validate** button is the real test before a submission.
 
 Install from the checkout using the README's development instructions and start a new session. Use a temporary workspace and synthetic career details for smoke tests; never add real career information or authenticated scraper output to a fixture or pull request.
 

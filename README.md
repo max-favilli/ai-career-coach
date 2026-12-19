@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.png" width="100%" alt="An office worker riding a rocket toward a flag, past four waypoints: search, a checked document, a paper plane and a conversation">
+  <img src="plugin/assets/hero.png" width="100%" alt="An office worker riding a rocket toward a flag, past four waypoints: search, a checked document, a paper plane and a conversation">
 </p>
 
 # AI Career Coach
@@ -62,6 +62,8 @@ To upgrade an existing installation:
 claude plugin marketplace update ai-career-coach-marketplace
 claude plugin update ai-career-coach
 ```
+
+**Two ways to get it, one difference.** Installed from this GitHub repository, as above, the plugin comes with the scripts of the automated job hunt. A copy added from Anthropic's plugin directory (on claude.ai, in Cowork, or synced into Claude Code) holds the skills only, because that directory accepts instructions and images from individual authors, not programs. Every command works in both, except that `/hunt`, `/brief` and reading a posting from a link need the scripts: [the hunt add-on](scraper/README.md) explains how to add them by hand.
 
 ### Using it in Codex
 
@@ -129,16 +131,18 @@ git clone https://github.com/max-favilli/ai-career-coach.git
 cd ai-career-coach
 ```
 
+The repository has two parts. `plugin/` holds the skills, the images and a manifest of its own: it is a complete plugin made of instructions only, and it is the folder submitted to Anthropic's plugin directory. Everything else stays at the top: `scraper/` (the scripts of the hunt, an optional add-on), the tests, the validator and the documentation. The manifests at the top make the whole repository a plugin too, with the same skills plus the scripts; that is what a GitHub or Codex installation gets.
+
 Claude Code loads project commands from `.claude/skills/`. That folder is not in the repository (it is in `.gitignore`), so a fresh clone has none. Copy the skills there, and repeat the copy after you edit one:
 
 ```bash
 # bash
-mkdir -p .claude/skills && cp -r skills/. .claude/skills/
+mkdir -p .claude/skills && cp -r plugin/skills/. .claude/skills/
 ```
 
 ```powershell
 # PowerShell
-New-Item -ItemType Directory -Force .claude\skills | Out-Null; Copy-Item -Recurse -Force skills\* .claude\skills\
+New-Item -ItemType Directory -Force .claude\skills | Out-Null; Copy-Item -Recurse -Force plugin\skills\* .claude\skills\
 ```
 
 Then open Claude Code in this folder. The tests of the hunt script run with `python -X utf8 -m unittest discover -s scraper/tests`.
@@ -157,7 +161,7 @@ codex plugin add ai-career-coach@ai-career-coach-marketplace
 
 If the marketplace name is already registered from another source, remove that registration first. Installing copies the plugin into a cache: reinstall after an edit and start a new session. For Claude Code, `claude --plugin-dir /absolute/path/to/ai-career-coach` loads the checkout directly for one session.
 
-The package checks (both manifests, the skills and their Codex metadata):
+The package checks (the manifests, the skills and their Codex metadata, and that `plugin/` holds instructions and images only):
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -345,10 +349,9 @@ The encyclopedia is the compounding asset. Every conversation makes it richer.
 
 - [Claude Code](https://claude.ai/code) CLI, or a [Codex](https://developers.openai.com/codex/) client with plugin support
 - The screening step of `/hunt` needs the Claude Code CLI on the machine, also when you use Codex (without it, the hunt runs with screening off)
-- Node.js (optional, for automated PDF generation via `npx md-to-pdf`)
-- A browser (fallback for PDF generation — the styled HTML prints cleanly)
+- A browser (Edge, Chrome or Chromium) for PDF generation: the styled HTML is printed to PDF. The `md-to-pdf` tool is used instead only if it is already installed
 - A browser-control tool connected to your own browser, such as the Claude in Chrome extension (only for `/apply`; without it you get an answer sheet to paste in by hand)
-- Python 3.9+ with `pip install requests beautifulsoup4` (only for `/hunt`, `/screen` and LinkedIn links in `/jd`)
+- Python 3.9+ with the `requests` and `beautifulsoup4` packages, and the hunt scripts (only for `/hunt`, `/brief`, `/screen` and LinkedIn links in `/jd`; see [the hunt add-on](scraper/README.md))
 
 ## Author
 

@@ -27,14 +27,14 @@ Before the first request, say this in two or three lines (once per batch, no que
 
 If the user prefers to paste, take the pasted text through `/jd` (one posting) or screen it from the paste, and skip the scraper.
 
-Then run the bundled scraper. If the workspace has its own copy at `scraper/linkedin_jd_scraper.py` (`/hunt` puts one there), use that. Otherwise use the script in the installed plugin, at `../../scraper/linkedin_jd_scraper.py` relative to this skill's directory; do not assume the plugin is installed in the career workspace. If it is at neither place, locate it with an available file-search tool, such as Glob or `rg --files`. Call it by its absolute path, with an absolute output directory inside the career workspace, each path and URL quoted as its own shell argument:
+Then run the scraper script, if there is one. If the workspace has its own copy at `scraper/linkedin_jd_scraper.py` (`/hunt` puts one there), use that. Otherwise look in the installed plugin, at `../../../scraper/linkedin_jd_scraper.py` relative to this skill's directory, or with an available file-search tool, such as Glob or `rg --files`; do not assume the plugin is installed in the career workspace. The scripts are an optional add-on. They ship with the plugin when it was installed from its GitHub repository, in a `scraper/` folder at the top of the installed copy (three levels above this skill's directory: `../../../scraper/`); a copy installed from Anthropic's plugin directory holds the skills only. **If the script is nowhere, do not fetch the pages another way and do not download the script:** say that this copy of the plugin has no scraper, that the optional add-on is described at https://github.com/max-favilli/ai-career-coach/blob/main/scraper/README.md, and ask the user to paste the text of each posting; then screen from the pasted text. When the script is there, call it by its absolute path, with an absolute output directory inside the career workspace, each path and URL quoted as its own shell argument:
 
 ```
 python -X utf8 "<absolute-path-to>/linkedin_jd_scraper.py" "<urls-file>" -o "<absolute-workspace-path>/scraper/out"
 python -X utf8 "<absolute-path-to>/linkedin_jd_scraper.py" --url "<single-url>" -o "<absolute-workspace-path>/scraper/out"
 ```
 
-(Requires Python with `requests` and `beautifulsoup4`: `pip install requests beautifulsoup4`. Do not install them without the user's agreement. If the script or its dependencies are unavailable, say so and ask for the pasted text of the postings. Never write output into the installed plugin directory, and never infer a posting from its URL.)
+(The script needs Python and the two packages `requests` and `beautifulsoup4`; the add-on page says how to get them. Do not install them without the user's agreement. If the script or its dependencies are unavailable, say so and ask for the pasted text of the postings. Never write output into the installed plugin directory, and never infer a posting from its URL.)
 
 **Pacing matters.** LinkedIn rate-limits aggressively. Keep the default `--delay`; for more than ~30 URLs raise it to 8–10 rather than splitting into rapid batches. The script backs off and retries on HTTP 429 — a slow run is normal, not stuck.
 

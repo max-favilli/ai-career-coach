@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
-The watchlist of company career sites becomes something the plugin helps you build, two more career-site systems can be read, and a new command fills an application form together with you.
+The watchlist of company career sites becomes something the plugin helps you build, two more career-site systems can be read, and a new command fills an application form together with you. The repository is rearranged so that its skills can be submitted to Anthropic's plugin directory without the scripts.
 
 ### Added
 
@@ -19,6 +19,8 @@ The watchlist of company career sites becomes something the plugin helps you bui
 - Location rules: `"only_if_all_locations_match": true` makes a rule concern a posting only when every place it names matches. A posting open in several countries ("Czechia; France; United Kingdom") is no longer dropped by a rule about one of them. Without the key a rule behaves as before.
 - `CONTRIBUTING.md`: three manual smoke tests for `/apply`, and the rule to test it only against a form you control.
 - `PRIVACY.md`: a section on `/apply`, the one command that enters your details into a third party's page.
+- `plugin/README.md` (what the plugin does on your machine, in plain words), `plugin/LICENSE.md`, and `scraper/README.md`: how to add the hunt scripts to a workspace by hand.
+- `plugin/.claude-plugin/plugin.json` carries the listing fields the directory reads: icon, documentation, support and privacy addresses, licence.
 
 ### Changed
 
@@ -29,6 +31,11 @@ The watchlist of company career sites becomes something the plugin helps you bui
 - Ashby postings that are open in several places now join them with a middle dot ("Lisbon · London · Madrid"); before, the secondary places were joined with commas. Location rules with the new option rely on it.
 - The open-posting check passes the text of a queue link to the career-site check, so that a Teamtailor career site on a company's own domain can be recognised by its job id.
 - `PRIVACY.md`, `COMMANDS.md`, `README.md` and `ROADMAP.md` name the six systems and describe the probe, the `robots.txt` check and the new rule option.
+- **Layout.** The skills, the overview skill and the images moved into `plugin/`, which has a manifest, a README and a licence of its own. It is a complete plugin made of instructions and images only: the folder to submit to Anthropic's plugin directory, which refused 1.1.0 because the package contained scripts. The manifests at the top of the repository still install everything, skills and scripts, from GitHub and in Codex; they now point at `plugin/` and `plugin/skills/`. If you copy skills into `.claude/skills/` from a clone, copy them from `plugin/skills/`.
+- `/hunt`, `/jd`, `/screen` and `/brief` no longer assume that the scripts came with the plugin. They look in the workspace, then in an installed copy that has a `scraper/` folder, and otherwise say that the automated hunt is an optional add-on, point to `scraper/README.md` in the repository, and carry on with pasted text. They never fetch the scripts themselves.
+- `/cv` makes the PDF with a browser that is already installed first, and uses the `md-to-pdf` tool only when it is already there. It no longer runs `npx md-to-pdf`, which downloads a package: the directory does not accept such commands from individual authors. `PRIVACY.md` drops the npm registry from its table.
+- No skill names an install command or an environment variable any more; the two Python packages the scripts need are named, and how to get them is on the add-on page.
+- `scripts/validate_plugin.py` checks the new layout: the three manifests agree, and `plugin/` holds only Markdown, text, JSON, YAML and images, no setting, command, agent or hook, no download-and-run command, no environment variable, no image named in backticks, a README of forty words and a licence. Thirteen new tests.
 
 ### Not added, and why
 

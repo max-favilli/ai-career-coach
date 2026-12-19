@@ -29,7 +29,13 @@ Read what the user asked and pick one:
 | "hunt status", "did it run?" | **Status** |
 | "are these still open?" | **Check open** |
 
-If `scraper/job_hunter.py` is missing from the workspace, locate the plugin's `scraper/` folder (under the `CLAUDE_PLUGIN_ROOT` environment variable when it is set; otherwise at `../../scraper/` relative to this skill's directory in the installed plugin; failing both, find `job_hunter.py` with an available file-search tool, such as Glob or `rg --files`) and copy `job_hunter.py`, `linkedin_jd_scraper.py`, the `sources/` folder and `hunt-config.example.json` into the workspace's `scraper/` folder first. The script needs Python 3.9+ and `pip install requests beautifulsoup4`.
+**Where the scripts come from.** The scripts are an optional add-on. They ship with the plugin when it was installed from its GitHub repository, in a `scraper/` folder at the top of the installed copy (three levels above this skill's directory: `../../../scraper/`); a copy installed from Anthropic's plugin directory holds the skills only.
+
+1. If `scraper/job_hunter.py` is already in the workspace, use it.
+2. Otherwise look for the `scraper/` folder of the installed plugin: at `../../../scraper/` relative to this skill's directory, or with an available file-search tool, such as Glob or `rg --files`, for `job_hunter.py` inside the installed plugin. If it is there, copy `job_hunter.py`, `linkedin_jd_scraper.py`, the `sources/` folder and `hunt-config.example.json` into the workspace's `scraper/` folder first.
+3. If it is nowhere, say so in these words and stop before any setup question: "The automated hunt needs a small set of scripts that this copy of the plugin does not include. They are an optional add-on kept in the plugin's GitHub repository. The page https://github.com/max-favilli/ai-career-coach/blob/main/scraper/README.md explains how to put them into your workspace, and what they need (Python 3.9 or newer and two common Python packages). Everything else works without them: give me a job posting as text and I analyse it with `/jd`, write the CV with `/cv`, prepare the interview with `/prep`." Do not fetch or install the scripts yourself: the user copies them in. When they say it is done, check for `scraper/job_hunter.py` and continue.
+
+The scripts need Python 3.9 or newer and the two packages named on that page. If one is missing the script says which; never install a package without the user's agreement.
 
 ---
 
