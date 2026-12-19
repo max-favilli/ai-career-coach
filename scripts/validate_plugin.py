@@ -181,6 +181,7 @@ def validate_plugin(root):
     require(source == root, "Claude marketplace source must refer to this plugin root")
     package_path(root, "./scraper/linkedin_jd_scraper.py", "Screen scraper")
     package_path(root, "./scraper/job_hunter.py", "Hunt script")
+    package_path(root, "./scraper/screening.py", "Screening adapters")
 
     # Check shipped text, without traversing personal workspaces or virtual environments.
     for pattern in ("*.md", "skills/**/*.md", "skills/**/*.yaml", "scraper/*.py",

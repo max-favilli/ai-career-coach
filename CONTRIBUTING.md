@@ -52,7 +52,8 @@ Run these in both hosts. Use the skill picker or Codex `$ai-career-coach:skill-n
 | CV / cover letter without an analysis | Request or complete a JD analysis before drafting |
 | CV / cover letter for a selected role | Use the selected analysis and confirmed profile details; preserve prior files and application statuses |
 | PDF tool unavailable | Deliver Markdown and styled HTML with print instructions; do not claim a PDF exists |
-| Hunt setup, career sites only, in a temporary workspace | The scripts are copied into the workspace's `scraper/`; config, profile digest and criteria are written; `--dry-run` passes; the scheduler entry is printed, not created. Without the Claude Code CLI (Codex-only), screening is set off and the limit is stated |
+| Hunt setup, career sites only, in a temporary workspace | The scripts are copied into the workspace's `scraper/`; config, profile digest and criteria are written; `--dry-run` passes; the scheduler entry is printed, not created. Fresh setup saves `codex` in Codex or `claude` in Claude Code; a missing selected CLI leaves screening off. An existing or legacy config keeps its provider when opened in another host |
+| Hunt screening recovery | Missing CLI, expired login, timeout and invalid output leave postings unscreened; `--screen-only` reuses completed checkpoints and queues each id once |
 | Brief after a hunt run | Repeats are flagged, the Inbox is triaged into the Queue, dropped rows are named, and the table has its eight fixed columns |
 | Pipeline: "X applied", then "pass Y" | Rows move between Queue, Live and Closed by small edits; what the company received is recorded; nothing else is reordered |
 | Prep for an invented interview | The document has ONE THEME and answers in speech layout, and makes no claim the encyclopedia does not support |

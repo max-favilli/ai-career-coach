@@ -209,11 +209,11 @@ class Hermetic(unittest.TestCase):
         id lists, one per call."""
         calls = []
 
-        def run_claude(prompt, cfg):
+        def run_provider(prompt, cfg):
             ids = re.findall(r"(?m)^id: (\S+)$", prompt)
             calls.append(ids)
             return [{"id": i, "verdict": verdict, "line": "ok", "flags": []} for i in ids], 0.0
-        self.patch(jh, "run_claude", run_claude)
+        self.patch(jh, "run_provider", run_provider)
         return calls
 
 
@@ -1043,7 +1043,7 @@ class EndToEnd(Hermetic):
             return [{"id": "4000000001", "verdict": "strong", "line": "fits", "flags": ["a"]},
                     {"id": "gh-example-7", "verdict": "look", "line": "maybe", "flags": []},
                     {"id": "4000000002", "verdict": "skip", "line": "no", "flags": []}], 0.01
-        self.patch(jh, "run_claude", model)
+        self.patch(jh, "run_provider", model)
         self.cfg = cfg(title_require="director|head|vp", languages={"skip_postings_in": ["de"]},
                        detail_delay=0, search_delay=0, queue_file=self.queue,
                        sources={"linkedin": {"enabled": True},
@@ -1062,6 +1062,27 @@ class EndToEnd(Hermetic):
             self.assertEqual(jh.run(args or self.Args, config or self.cfg, screen), 0)
         finally:
             jh.release_lock()
+
+    def test_output_failure_recovers_checkpoints_without_repeating_calls_or_queue_rows(self):
+        calls = self.fake_model("look")
+        original_save = jh.save_seen
+
+        def fail_final_state(seen):
+            if any(v.get("status") == "screened" for v in seen.values()):
+                raise OSError("synthetic final state failure")
+            original_save(seen)
+
+        self.patch(jh, "save_seen", fail_final_state)
+        with self.assertRaises(OSError):
+            self.go()
+        self.assertEqual(self.seen()["4000000001"]["status"], "candidate")
+        self.assertIn("[4000000001]", slurp(self.queue), "queue was already written before interruption")
+        self.patch(jh, "save_seen", original_save)
+        calls.clear()
+        self.go(self.ScreenOnly)
+        self.assertEqual(calls, [], "reuse checkpoints after the interrupted output phase")
+        self.assertEqual(self.seen()["4000000001"]["status"], "screened")
+        self.assertEqual(slurp(self.queue).count("[4000000001]"), 1)
 
     def test_full_run(self):
         self.assertTrue(jh.acquire_lock())
@@ -1204,7 +1225,7 @@ class EndToEnd(Hermetic):
     def test_failed_model_call_is_reported_and_recoverable(self):
         def broken(prompt, cfg):
             raise RuntimeError("claude exit 1")
-        self.patch(jh, "run_claude", broken)
+        self.patch(jh, "run_provider", broken)
         self.go()
         self.assertIn("SCREEN FAILED", self.log_text())
         self.assertIn("3 postings of this run were left unscreened", self.digest())
@@ -1237,14 +1258,14 @@ class EndToEnd(Hermetic):
         verdicts, _ = jh.screen(many, cfg(screen_batch_size=50, max_screen_per_run=None))
         self.assertEqual(sum(v["verdict"] == "look" for v in verdicts.values()), 45,
                          "null: no cap, every posting goes to the model")
-        self.assertEqual([len(c) for c in calls], [40, 45])
+        self.assertEqual([len(c) for c in calls], [39, 5], "completed verdicts are reused")
 
     # -- defect: a posting the model leaves out of its answer must never vanish --------------------
     def test_posting_the_model_leaves_out_is_never_lost(self):
         def forgetful(prompt, cfg):
             return [{"id": "4000000001", "verdict": "strong", "line": "fits", "flags": []},
                     {"id": "4000000002", "verdict": "skip", "line": "no", "flags": []}], 0.01
-        self.patch(jh, "run_claude", forgetful)
+        self.patch(jh, "run_provider", forgetful)
         self.go()
         self.assertEqual(self.seen()["gh-example-7"]["status"], "candidate", "still eligible for --screen-only")
         self.assertNotIn("verdict", self.seen()["gh-example-7"])
@@ -1268,15 +1289,15 @@ class EndToEnd(Hermetic):
         self.assertIn("gh-example-7", slurp(self.queue))
 
     def test_a_word_that_is_not_a_verdict_counts_as_unscreened(self):
-        self.patch(jh, "run_claude", lambda prompt, cfg: ([
+        self.patch(jh, "run_provider", lambda prompt, cfg: ([
             {"id": "1", "verdict": "maybe", "line": "hm"}, {"id": 2, "line": "no verdict key means look"},
             {"id": "99", "verdict": "strong", "line": "an id that was never sent"}], 0))
         verdicts, _ = jh.screen([{"job_id": "1", "url": "u"}, {"job_id": "2", "url": "u"}, {"job_id": "3", "url": "u"}],
                                 cfg(max_screen_per_run=None))
         self.assertEqual({k: v["verdict"] for k, v in verdicts.items()},
-                         {"1": "unscreened", "2": "look", "3": "unscreened"})
-        self.assertIn("'maybe', which is not a verdict", verdicts["1"]["line"])
-        self.assertIn("no usable verdict for 2 postings; they stay unscreened", self.log_text())
+                         {"1": "unscreened", "2": "unscreened", "3": "unscreened"})
+        self.assertIn("unsupported or missing verdict", verdicts["1"]["line"])
+        self.assertIn("no usable verdict for 3 postings; they stay unscreened", self.log_text())
 
     def test_screening_log_never_prints_none(self):
         cands = [{"job_id": "1", "url": "u", "company": "A", "title": "T", "location": "L"},

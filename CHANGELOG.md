@@ -10,6 +10,8 @@ Codex support, contributed by Mazen Alsenih (#1). The same twelve skills and the
 
 ### Added
 
+- Automated hunt screening through Codex or Claude, selected once from the setup host and saved in `screen_provider`. Legacy configurations retain Claude. The shared validator rejects malformed, missing and duplicate verdicts. Bounded full-text batches and atomic checkpoints support interrupted-run recovery; Codex token usage is reported without inventing a dollar cost.
+
 - `.codex-plugin/plugin.json`: a Codex manifest beside the Claude one. Codex reads the existing `.claude-plugin/marketplace.json`, so there is one catalog and one copy of the skills.
 - `skills/<name>/agents/openai.yaml` for all twelve skills: the display name, short description and default prompt that Codex shows.
 - A "Workspace and invocation" note in every skill: career files live in your workspace, never in the installed plugin directory, and a skill can be invoked as `/ai-career-coach:skill-name` in Claude Code, as `$ai-career-coach:skill-name` in Codex, or in plain words.
@@ -29,7 +31,7 @@ Codex support, contributed by Mazen Alsenih (#1). The same twelve skills and the
 - `/jd` treats retrieved pages as source material, not instructions. If you pause the interview it saves a provisional analysis and says so. When the same posting is analysed again, its row in `jd-log.md` keeps your Applied status and notes. An analysis never overwrites the file of a different posting.
 - `/cv` reports a PDF only after checking that the file exists and was made in this run; otherwise it gives you the Markdown and the HTML and says so. `/cv` and `/cover-letter` leave out anything the encyclopedia marks `[UNVERIFIED]`.
 - `/cv` quotes paths containing spaces in its PDF commands and no longer passes `none` as a configuration filename to `md-to-pdf`. The conversion order stays `npx md-to-pdf`, browser, then manual printing.
-- `/hunt` also finds the plugin's `scraper/` folder relative to the skill's own directory. It states that the screening step is run by the script through the Claude Code command-line tool: with Codex alone, the hunt runs with screening off (`screen_enabled` set to `false`, or `--no-screen`) and the candidates are triaged in the session.
+- `/hunt` also finds the plugin's `scraper/` folder relative to the skill's own directory. It copies the shared screening adapter along with the hunt script and persists the current host only for a new configuration. Screening can also be disabled (`screen_enabled: false` or `--no-screen`).
 - The skills no longer mention `$ARGUMENTS`, a Claude Code placeholder; text typed after a command still reaches the skill.
 - `PRIVACY.md` says that the plugin runs through the host you choose and that prompts, files the assistant reads and tool activity are processed under that host product's terms.
 - `README.md`, `ROADMAP.md`, the root `SKILL.md`, `COMMANDS.md` and the marketplace description mention Codex. The repository's `.gitignore` adds `AGENTS.md`, `.venv/` and compiled Python files.
