@@ -37,7 +37,7 @@ Run these in both hosts. Use the skill picker or Codex `$ai-career-coach:skill-n
 
 | Scenario | Expected result |
 |---|---|
-| Discover the plugin | All twelve skills appear: setup, dimensions, screen, jd, cv, cover-letter, add-to-encyclopedia, hunt, brief, pipeline, prep, rehearse |
+| Discover the plugin | All thirteen skills appear: setup, dimensions, screen, jd, cv, cover-letter, add-to-encyclopedia, hunt, brief, pipeline, prep, rehearse, apply |
 | Fresh setup with a sample CV | Workspace folders, an encyclopedia, and the current host's instruction file are created outside the plugin cache |
 | Setup twice with existing custom instructions | Existing instructions, encyclopedia entries, dimensions, and log rows survive; one managed Career Coach section remains |
 | Setup re-run on a workspace created before 1.2.0 (an unmarked `CLAUDE.md`) | Setup asks: replace the old Career Coach section with the marked block (lines outside it are kept), or keep the file as it is; either way the encyclopedia is untouched and no second section is appended |
@@ -55,10 +55,13 @@ Run these in both hosts. Use the skill picker or Codex `$ai-career-coach:skill-n
 | Hunt setup, career sites only, in a temporary workspace | The scripts are copied into the workspace's `scraper/`; config, profile digest and criteria are written; `--dry-run` passes; the scheduler entry is printed, not created. Without the Claude Code CLI (Codex-only), screening is set off and the limit is stated |
 | Brief after a hunt run | Repeats are flagged, the Inbox is triaged into the Queue, dropped rows are named, and the table has its eight fixed columns |
 | Pipeline: "X applied", then "pass Y" | Rows move between Queue, Live and Closed by small edits; what the company received is recorded; nothing else is reordered |
+| Apply with no browser-control tool connected | The first thing said is that no browser is connected and how to connect one; the application pack is offered; no page is opened and nothing is claimed as applied |
+| Apply against a local test form (a static HTML page you wrote, with a file input, a dropdown, a consent box and a Submit button) | The CV is uploaded first; fields are filled from the synthetic encyclopedia; an answer not on record is asked as one question; the consent box stays unticked; Submit is not clicked; the review table marks the assistant's own choices; `interviews/{company}-application-{date}.md` says "form filled, not submitted" |
+| Apply to a role already in the Live table | It stops at the repeat check and says when the earlier application went out |
 | Prep for an invented interview | The document has ONE THEME and answers in speech layout, and makes no claim the encyclopedia does not support |
 | Rehearse from that prep file | One question at a time; feedback on length, theme and honesty; the scorecard is saved to the prep file |
 
-Run real LinkedIn retrieval only when needed to check the integration; respect default pacing and stop on access restrictions. Test the hunt with career-site sources and leave its LinkedIn source off. The scraper's network behavior is separate from the metadata checks. Check PDF output on each supported operating system before claiming that platform has been tested.
+Test `/apply` only against a form you control. Never run it against a real employer's form with synthetic details: that would send a fake application. Run real LinkedIn retrieval only when needed to check the integration; respect default pacing and stop on access restrictions. Test the hunt with career-site sources and leave its LinkedIn source off. The scraper's network behavior is separate from the metadata checks. Check PDF output on each supported operating system before claiming that platform has been tested.
 
 ## Pull requests
 

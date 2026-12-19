@@ -4,6 +4,21 @@ All notable changes to AI Career Coach are recorded in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are the ones in `.claude-plugin/plugin.json`. For what each command does and how to use it, see [COMMANDS.md](COMMANDS.md).
 
+## [Unreleased]
+
+### Added
+
+- `/apply`: fills a job application form together with you, in your own browser, for one role you name. It checks first that a browser-control tool is connected (in Claude Code: the Claude in Chrome extension) and, if none is, says so and offers an application pack: the CV file and a sheet of answers to paste in by hand. With a browser it runs the pre-flight checks (analysis, repeat check, a CV that has been looked at as a PDF, posting still open), uploads the CV first, fills the form from your encyclopedia, asks one question at a time for anything not on record, shows every value in one table with its own choices marked, and writes `interviews/{company}-application-{date}.md` before you submit. You sign in, pass robot checks, tick consent boxes and click Submit. `skills/apply/agents/openai.yaml` gives Codex its metadata; in a host without a browser-control tool only the pack is available.
+- `CONTRIBUTING.md`: three manual smoke tests for `/apply`, and the rule to test it only against a form you control.
+- `PRIVACY.md`: a section on `/apply`, the one command that enters your details into a third party's page.
+
+### Changed
+
+- The promise is now worded "never submits an application and never contacts anyone" wherever it describes the whole plugin (both manifests, the marketplace entry, the root `SKILL.md`, `COMMANDS.md`, the principle `/setup` writes into `CLAUDE.md` or `AGENTS.md`, `/pipeline`). Nothing in the plugin submits a form; `/apply` stops before the last click. `/hunt` and `/brief` still neither apply nor fill anything.
+- `/pipeline`, "X applied": when `/apply` left a record for the role, it reads the answers from there and asks only whether anything was changed before submitting.
+- `/cv` points to `/apply` as the optional way to fill the form. `/setup` lists `/apply` among the commands and mentions application records under `interviews/`.
+- `scripts/validate_plugin.py` and its test expect thirteen skills.
+
 ## [1.2.0] - unreleased
 
 Codex support, contributed by Mazen Alsenih (#1). The same twelve skills and the same workspace files now work in Claude Code and in Codex. For a Claude Code user the commands are unchanged; what behaves differently is listed under Changed.

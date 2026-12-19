@@ -8,7 +8,7 @@ description: "Set up and run the automated job hunt: a scheduled script that fin
 Until now the plugin started when the user pasted a job description. `/hunt` moves the start one step earlier: a script runs every day, finds new postings, removes what was already seen, applies cheap rule filters, lets Claude screen the survivors against the user's own criteria, and appends the ones worth a decision to the Inbox of `pipeline.md`.
 
 **Two rules that never bend:**
-- **Never auto-apply. Never contact anyone.** The hunt ends at a table. Applying is always the user's own act.
+- **Never auto-apply. Never contact anyone.** The hunt ends at a table. Submitting an application is always the user's own act: `/apply` fills a form only when the user asks for one named role, never from the hunt or on a schedule.
 - **The script is generic; everything personal lives in files it only reads**: `scraper/hunt-config.json` (searches, filters, floors), `screening-criteria.md` (rules of judgement) and `scraper/hunt/profile.md` (a digest of the encyclopedia). This skill creates and maintains those three files. The script never writes them. The two things it has to remember between runs (a used `hours_once`, the time of the last open-posting check) go to `scraper/hunt/state.json`.
 
 ## Workspace and invocation
